@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import csv
 import json
 import shutil
 from pathlib import Path
@@ -13,8 +14,7 @@ from mammal_dili.gates import (
     G3_PATH,
     G4_PATH,
     PREDICTION_PATHS,
-    require_feature_fold_lock,
-    require_prediction_lock,
+    require_frozen_reporting_locks,
 )
 from mammal_dili.io import sha256_file, write_json
 from mammal_dili.lock import LOCK_PATH
@@ -44,6 +44,26 @@ SITE_DOWNLOAD_FILES = (
     "report_manifest.json",
 )
 
+REPORT_COMPANION_FILES = (frozenset(SITE_DOWNLOAD_FILES) - {"report_manifest.json"}) | {
+    "calibration.csv",
+    "cohort_scaffold_summary.csv",
+    "kuhs_word_counts.json",
+    "precision_recall_curves.csv",
+    "repeat_stability.csv",
+    "roc_curves.csv",
+    "study_flow.json",
+}
+
+PUBLIC_ADDENDUM_FILES = (
+    "final_reporting_addendum.md",
+    "largest_group_influence.md",
+    "largest_group_influence_summary.csv",
+    "tanimoto_separation.md",
+    "tanimoto_separation_summary.csv",
+    "tripod_ai_resolution_addendum.csv",
+)
+
+TRIPOD_AI_RESOLUTION = Path("public/results/tripod_ai_resolution_addendum.csv")
 TRIPOD_AI_ITEM_IDS = (
     "1", "2", "3a", "3b", "3c", "4", "5a", "5b", "6a", "6b", "6c", "7",
     "8a", "8b", "8c", "9a", "9b", "9c", "10", "11", "12a", "12b", "12c",
@@ -54,15 +74,16 @@ TRIPOD_AI_ITEM_IDS = (
 
 
 def _publish_site_bundle(report_directory: Path, public_directory: Path) -> dict[str, str]:
+    sources = {name: report_directory / name for name in SITE_DOWNLOAD_FILES}
+    addenda = {name: public_directory / name for name in PUBLIC_ADDENDUM_FILES}
+    for path in (*sources.values(), *addenda.values()):
+        if not path.is_file():
+            raise AssertionError(f"Required public report file is missing: {path}")
+
     public_directory.mkdir(parents=True, exist_ok=True)
-    published: dict[str, str] = {}
-    for filename in SITE_DOWNLOAD_FILES:
-        source = report_directory / filename
-        if not source.is_file():
-            raise AssertionError(f"Required website report file is missing: {source}")
-        destination = public_directory / filename
-        shutil.copyfile(source, destination)
-        published[filename] = sha256_file(destination)
+    for name, source in sources.items():
+        shutil.copyfile(source, public_directory / name)
+    published = {name: sha256_file(public_directory / name) for name in (*sources, *addenda)}
     write_json(public_directory / "download_manifest.json", {"files": published})
     return published
 
@@ -90,7 +111,7 @@ def _primary_svg(primary: dict) -> str:
 <title id="title">Primary paired change in AUROC</title>
 <desc id="desc">Estimate {estimate:+.4f}, 95 percent confidence interval {lower:+.4f} to {upper:+.4f}, practical benchmark plus 0.03.</desc>
 <rect width="940" height="270" rx="24" fill="#f4f8f7" />
-<text x="54" y="52" fill="#102b35" font-family="sans-serif" font-size="20" font-weight="700">Incremental value of frozen MAMMAL</text>
+<text x="54" y="52" fill="#102b35" font-family="sans-serif" font-size="20" font-weight="700">Incremental value of frozen mean-pooled MAMMAL</text>
 <text x="54" y="80" fill="#587078" font-family="sans-serif" font-size="14">Paired Model D minus Model B AUROC · repeated scaffold-grouped validation</text>
 <g stroke="#9db2b6" fill="#587078" font-family="monospace" font-size="12">
 <line x1="90" y1="172" x2="850" y2="172" />{tick_markup}</g>
@@ -175,9 +196,17 @@ def _important_false_negatives(predictions: pd.DataFrame, cohort: pd.DataFrame) 
         "drug_id", "curation_flags", "review_status", "resolution_method",
         "identity_adjudication", "active_moiety_adjudication",
     ]
-    summary = summary.merge(cohort[curation_columns], on="drug_id", how="left", validate="many_to_one")
+    summary = summary.merge(
+        cohort[curation_columns], on="drug_id", how="left", validate="many_to_one", indicator=True
+    )
+    if (summary.pop("_merge") != "both").any():
+        raise AssertionError("A vMost prediction lacks its frozen curation record")
+    summary["curation_flags"] = summary["curation_flags"].fillna("").replace("", "none")
+    summary["active_moiety_adjudication"] = (
+        summary["active_moiety_adjudication"].fillna("").replace("", "not applicable")
+    )
     summary["training_context"] = (
-        "Outer-fold out-of-fold prediction; molecule and its chemical group were absent from that fit."
+        "Out-of-fold prediction for a molecule and chemical group excluded from that fit."
     )
     summary["therapeutic_class"] = (
         "Not available in the locked DILIrank source; no post hoc class was inferred."
@@ -212,6 +241,8 @@ def _validate_result_lineage(result_path: str | Path, prediction_key: str) -> di
         raise AssertionError(f"Report requires the frozen {prediction_key} result path")
     manifest_path = target.with_suffix(".manifest.json")
     manifest = _load_json(manifest_path)
+    if manifest.get("analysis_key") != prediction_key:
+        raise AssertionError(f"Result manifest analysis does not match {prediction_key}: {target}")
     if manifest.get("output_sha256") != sha256_file(target):
         raise AssertionError(f"Stale result manifest: {target}")
     if manifest.get("prediction_sha256") != sha256_file(PREDICTION_PATHS[prediction_key]):
@@ -225,7 +256,19 @@ def _validate_result_lineage(result_path: str | Path, prediction_key: str) -> di
         repeat_metrics_path = target.with_name(f"{target.stem}.repeat_metrics.csv")
         if manifest.get("repeat_metrics_sha256") != sha256_file(repeat_metrics_path):
             raise AssertionError(f"Result repeat-metrics companion is stale: {target}")
-    return _load_json(target)
+    result = _load_json(target)
+    provenance = result["provenance"]
+    for key, path in (
+        ("protocol_lock_sha256", LOCK_PATH),
+        ("g3_feature_lock_sha256", G3_PATH),
+        ("g4_prediction_lock_sha256", G4_PATH),
+        ("prediction_sha256", PREDICTION_PATHS[prediction_key]),
+        ("prediction_manifest_sha256", PREDICTION_PATHS[prediction_key].with_suffix(".manifest.json")),
+        ("config_file_sha256", Path("configs/analysis.yaml")),
+    ):
+        if provenance.get(key) != sha256_file(path):
+            raise AssertionError(f"Result {key} provenance is stale: {target}")
+    return result
 
 
 def _paper_markdown(summary: dict) -> str:
@@ -244,42 +287,42 @@ def _paper_markdown(summary: dict) -> str:
         f"{result['primary']['ci95'][0]:+.3f} to {result['primary']['ci95'][1]:+.3f} |"
         for name, result in summary["robustness"].items()
     )
-    return f"""# Development and evaluation of frozen MAMMAL representations for drug-level DILI concern prediction: a paired scaffold-grouped benchmark
+    return f"""# Incremental value of a frozen mean-pooled MAMMAL representation for DILIrank 2.0: a scaffold-grouped negative benchmark
 
 ## Abstract
 
-**Objective.** To determine whether a pre-specified frozen MAMMAL molecular embedding adds discrimination beyond physicochemical descriptors and a chirality-aware Morgan fingerprint for drug-level DILIrank 2.0 concern classification.
+**Objective.** To determine whether one pre-specified frozen 768-dimensional, final-layer, all-attended-token mean-pooled MAMMAL representation adds discrimination beyond physicochemical descriptors and a chirality-aware Morgan fingerprint for drug-level DILIrank 2.0 concern classification.
 
-**Design.** Repeated nested scaffold-grouped validation with a common L2-regularised logistic-regression learner. Model B used descriptors plus Morgan bits; Model D added the frozen 768-dimensional MAMMAL vector. The primary estimand was mean repeat-level `AUROC(D) - AUROC(B)`, with a 95% interval from 2,000 complete-scaffold bootstrap resamples and a pre-specified +0.03 practical benchmark.
+**Design.** Repeated nested scaffold-grouped validation with a common L2-regularised logistic-regression learner. Model B used descriptors plus Morgan bits; Model D added the frozen mean-pooled 768-dimensional MAMMAL vector. The primary estimand was mean repeat-level `AUROC(D) - AUROC(B)`, with a 95% interval from 2,000 complete-scaffold bootstrap resamples and a pre-specified +0.03 practical benchmark.
 
-**Data.** Of {summary['flow']['dilirank_records']:,} DILIrank 2.0 records, {summary['flow']['non_ambiguous_records_considered']:,} non-ambiguous records underwent structural review; {summary['flow']['eligible_drugs']:,} were eligible. The primary development cohort contained {summary['flow']['development_drugs']:,} original-list drugs and the untouched transport cohort contained {summary['flow']['update_drugs']:,} added drugs.
+**Data.** Of {summary['flow']['dilirank_records']:,} DILIrank 2.0 records, {summary['flow']['non_ambiguous_records_considered']:,} non-ambiguous records underwent rule-based structural curation; {summary['flow']['eligible_drugs']:,} were eligible. The primary development cohort contained {summary['flow']['development_drugs']:,} original-list drugs and the untouched transport cohort contained {summary['flow']['update_drugs']:,} added drugs.
 
-**Results.** Adding MAMMAL changed AUROC by **{primary['delta_auroc']:+.3f}** (95% CI **{lower:+.3f} to {upper:+.3f}**). {primary['interpretation']} In the untouched update cohort, the paired AUROC change was {update['estimate']:+.3f} (95% CI {update_lower:+.3f} to {update_upper:+.3f}); this is exploratory transport evidence.
+**Results.** Adding the frozen mean-pooled MAMMAL representation changed AUROC by **{primary['delta_auroc']:+.3f}** (95% CI **{lower:+.3f} to {upper:+.3f}**). {primary['interpretation']} In the untouched release-era cohort, the paired AUROC change was {update['estimate']:+.3f} (95% CI {update_lower:+.3f} to {update_upper:+.3f}); this is exploratory transport evidence.
 
-**Conclusion.** {primary['interpretation']} This conclusion applies only to the frozen checkpoint, prompt, pooling rule, eligible drug-level cohort, conventional comparator, learner, and validation procedure studied here. It is not a patient-risk estimate or clinical recommendation.
+**Conclusion.** {primary['interpretation']} This conclusion applies only to the frozen checkpoint, prompt, mean-pooling rule, eligible drug-level cohort, conventional comparator, learner, and validation procedure studied here. The experiment did not test MAMMAL's published task-specific fine-tuning regime. It is not a patient-risk estimate or clinical recommendation.
 
 ## Research question and estimand
 
-The study asks an incremental question: does one frozen MAMMAL representation [3] improve ranking performance when added to a strong conventional molecular baseline? Models B and D used identical drugs, folds, preprocessing, hyperparameter opportunities, thresholds, and classifiers. The only intended difference was the MAMMAL block. The primary point estimate is the arithmetic mean of five paired repeat-level AUROC differences.
+The study asks an incremental question: does one frozen mean-pooled MAMMAL representation [3] improve ranking performance when added to a strong conventional molecular baseline? Models B and D shared the drugs, folds, preprocessing rules, tuning grid, threshold-selection rules, and classifier family. Each model learned its own preprocessing parameters, regularisation, and thresholds within training partitions. The only intended difference was the MAMMAL block. The primary point estimate is the arithmetic mean of five paired repeat-level AUROC differences.
 
 ## Methods
 
 ### Cohort and outcome
 
-DILIrank 2.0 categories [1,2] `vMost` and `vLess` were coded positive and `vNo` negative. Ambiguous labels were excluded before structural review. Names were mapped to PubChem candidates [4], active moieties were adjudicated, parent structures were standardised while preserving justified stereochemistry, unsupported biologics/complexes/mixtures were excluded, and duplicate parents were resolved before grouping.
+DILIrank 2.0 categories [1,2] `vMost` and `vLess` were coded positive and `vNo` negative. Ambiguous labels were excluded before structural review. Names were mapped to PubChem candidates [4], active moieties were adjudicated, parent structures were standardised while preserving justified stereochemistry, unsupported biologics/complexes/mixtures were excluded, and duplicate parents were resolved before grouping. G3 checked the frozen cohort and its artifact lineage. The row-level curation records retain the pending independent-review flag, and completed outcome-blinded review of all rows has not been documented.
 
 ### Representations
 
 - Model A: pre-specified physicochemical descriptors.
 - Model B: descriptors plus 2,048 radius-2 chirality-aware Morgan bits [5].
-- Model C: frozen MAMMAL embedding alone [3].
-- Model D: descriptors, Morgan bits, and frozen MAMMAL embedding [3,5].
+- Model C: frozen mean-pooled MAMMAL representation alone [3].
+- Model D: descriptors, Morgan bits, and the frozen mean-pooled MAMMAL representation [3,5].
 
-MAMMAL weights were never updated using DILI labels. The checkpoint, revision, tokenizer bytes, checkpoint-native molecule syntax, final encoder state, attention-mask-aware mean pooling, L2 normalisation, maximum length, failure rules, and CPU execution were frozen after an outcome-blind 20-structure pilot.
+MAMMAL weights were never updated using DILI labels. The checkpoint, revision, tokenizer bytes, checkpoint-native molecule syntax, final encoder state, attention-mask-aware mean pooling, L2 normalisation, maximum length, failure rules, and CPU execution were frozen after an outcome-blind 20-structure pilot. This investigator-defined frozen probe is not MAMMAL's published endpoint-specific fine-tuning regime.
 
 ### Validation and analysis
 
-Bemis-Murcko scaffolds [6] defined groups for ring-containing structures; acyclic structures were similarity-clustered. Five outer folds were repeated five times. Preprocessing and regularisation selection occurred only inside training partitions. The 300-drug update-era source cohort was excluded from development and evaluated once after the development pipeline was fixed. The primary interval resampled complete scaffold groups, preserving model pairing and chemical clustering.
+Bemis-Murcko scaffolds [6] defined groups for ring-containing structures. Acyclic structures were similarity-clustered. Five outer folds were repeated five times. Preprocessing, regularisation selection, and threshold selection used training data only. The 300 release-era additions were outside development. The {summary['flow']['update_drugs']:,} eligible additions were evaluated once after the development pipeline was fixed. The primary 95% percentile interval used 2,000 complete-group resamples of the frozen paired out-of-fold predictions, preserving chemical clustering and model pairing. It is conditional on those predictions and does not propagate the uncertainty from rerunning preprocessing, tuning, or fitting, or fully account for dependence between cross-validation folds and repeats.
 
 ## Results
 
@@ -289,23 +332,25 @@ Bemis-Murcko scaffolds [6] defined groups for ring-containing structures; acycli
 - Non-ambiguous records structurally considered: {summary['flow']['non_ambiguous_records_considered']:,}
 - Eligible / excluded: {summary['flow']['eligible_drugs']:,} / {summary['flow']['excluded_drugs']:,}
 - Chemical groups: {summary['flow']['scaffold_groups']:,} across all eligible drugs; {summary['flow']['development_groups']:,} constructed independently in development and {summary['flow']['update_groups']:,} constructed separately in the update cohort
-- Development / untouched update drugs: {summary['flow']['development_drugs']:,} / {summary['flow']['update_drugs']:,}
+- Development / untouched release-era drugs: {summary['flow']['development_drugs']:,} / {summary['flow']['update_drugs']:,}
 
 ### Model performance
 
-| Model | AUROC mean (repeat SD) | PR-AUROC | Brier | Calibration intercept | Calibration slope |
+| Model | AUROC mean (repeat SD) | Average precision (AP) | Brier | Calibration intercept | Calibration slope |
 |---|---:|---:|---:|---:|---:|
 {model_rows}
+
+The machine-readable legacy field `pr_auroc` contains scikit-learn average precision. AP is a recall-increment-weighted precision sum and is not trapezoidal precision-recall curve area.
 
 ### Primary answer
 
 The paired change was **{primary['delta_auroc']:+.3f}** (95% CI **{lower:+.3f} to {upper:+.3f}**) against the pre-specified practical benchmark of +{primary['practical_gain_benchmark']:.2f}. **{primary['interpretation']}** Repeat-specific differences were {', '.join(f'{value:+.3f}' for value in primary['repeat_deltas'])}.
 
-The pre-performance precision simulation on the final development group vector had minimum empirical coverage {summary['precision_diagnostics']['minimum_empirical_coverage']:.3f}, maximum mean interval width {summary['precision_diagnostics']['maximum_mean_ci_width']:.3f}, and maximum 100-versus-2,000-resample endpoint shift {summary['precision_diagnostics']['maximum_endpoint_shift_100_to_2000']:.3f}. These diagnostics motivate cautious interval interpretation and do not alter the frozen estimator.
+The pre-performance precision simulation on the final development group vector had minimum empirical coverage {summary['precision_diagnostics']['minimum_empirical_coverage']:.3f}, maximum mean interval width {summary['precision_diagnostics']['maximum_mean_ci_width']:.3f}, and maximum 100-versus-2,000-resample endpoint shift {summary['precision_diagnostics']['maximum_endpoint_shift_100_to_2000']:.3f}. The coverage check used {summary['precision_diagnostics']['coverage_experiments_per_scenario']} simulations per scenario and {summary['precision_diagnostics']['coverage_bootstrap_resamples']} resamples per simulated dataset. Its minimum empirical coverage motivates caution about nominal 95% coverage. The frozen estimator was unchanged.
 
 ### Transport and error review
 
-The untouched added-drug cohort estimate was {update['estimate']:+.3f} (95% CI {update_lower:+.3f} to {update_upper:+.3f}). The machine-readable error table contains {summary['important_false_negative_rows']} model-drug rows in which a `vMost` drug fell below the training-derived Youden threshold in at least one repeat.
+The untouched added-drug cohort estimate was {update['estimate']:+.3f} (95% CI {update_lower:+.3f} to {update_upper:+.3f}). The machine-readable error table contains {summary['important_false_negative_rows']} model-drug rows representing {summary['important_false_negative_drugs']} distinct `vMost` drugs. A row is included when that drug fell below the model's training-derived Youden threshold in at least one repeat. Within these rows, the table also shows persistence at the training-derived sensitivity-prioritised threshold.
 
 ### Pre-specified robustness analyses
 
@@ -323,7 +368,7 @@ Across the primary fits, {summary['convergence']['primary']['warning_count']} co
 
 ## Limitations
 
-The outcome is a curated drug-level concern category, not individual patient injury. Molecular structure omits dose, exposure, metabolism, immune mechanisms, genetics, comorbidity, and co-medication. Labels are imperfect regulatory/evidentiary constructs. Scaffold separation limits downstream analogue leakage but cannot establish whether a pretrained foundation model encountered study molecules. Results concern one frozen representation recipe and one conventional learner, not the full MAMMAL family. The source contains no person-level sociodemographic attributes, so clinical subgroup fairness cannot be assessed.
+The outcome is a curated drug-level concern category, not individual patient injury. Molecular structure omits dose, exposure, metabolism, immune mechanisms, genetics, comorbidity, and co-medication. Labels are imperfect regulatory/evidentiary constructs. Scaffold separation limits downstream analogue leakage but cannot establish whether a pretrained foundation model encountered study molecules. Results concern one frozen mean-pooled representation recipe and one conventional learner, not MAMMAL's task-specific fine-tuning regime or the full MAMMAL family. The source contains no person-level sociodemographic attributes, so clinical subgroup fairness cannot be assessed.
 
 ## Future research
 
@@ -331,7 +376,7 @@ Future work should evaluate independently curated drug sets, representation reci
 
 ## Reporting completeness
 
-The companion `tripod_ai_applicability.md` and `tripod_ai_checklist.csv` map all 52 TRIPOD+AI subitems [7]. Pending author, governance, registration, archive, and model-export declarations remain visibly pending until their responsible owners complete them.
+The companion `tripod_ai_applicability.md` and `tripod_ai_checklist.csv` map all 52 TRIPOD+AI subitems [7]. The accompanying `final_reporting_addendum.md` and `tripod_ai_resolution_addendum.csv` document the latest dispositions. Exact IEC amendment wording remains pending verification against signed records. The historical G5 verdict covers only the report and download manifests identified by SHA-256 in `audit/gates/g5-validator.md`, including the independently replayed locked estimates. The regenerated report bundle requires review against its current manifests.
 
 ## Scope statement
 
@@ -375,13 +420,13 @@ In the untouched added-drug cohort, the corresponding exploratory difference was
 
 This is a drug-level research benchmark. It does not estimate one patient's chance of liver injury, prove causality for a medicine, or recommend prescribing. Dose, exposure, metabolism, genetics, illness, immune response, and co-medications are outside the primary structure-only model.
 
-## Why the result is credible
+## How the result was checked
 
-The checkpoint, tokenizer, prompt, pooling rule, molecule set, comparator, folds, learner, metric, practical benchmark, resampling method, and interpretation wording were frozen before performance was opened. Independent gates checked curation, extraction, feature/fold lineage, prediction coverage, and report regeneration.
+The checkpoint, tokenizer, prompt, pooling rule, molecule set, comparator, folds, learner, metric, practical benchmark, resampling method, and interpretation wording were frozen before performance was opened. Independent checks verified the technical pilot, frozen cohort and feature files, folds, and prediction coverage. The original results were independently recalculated from the frozen predictions. Outcome-blinded review of every structure has yet to be documented. The interval describes variation when chemical groups are resampled from the saved predictions. It does not include uncertainty from building new models.
 """
 
 
-def _tripod_ai_rows() -> list[dict[str, str]]:
+def _tripod_ai_rows(resolution_path: Path = TRIPOD_AI_RESOLUTION) -> list[dict[str, str]]:
     # Item IDs and D/E applicability follow the official 7-February-2024
     # TRIPOD+AI expanded checklist. Descriptions are concise project-specific
     # paraphrases; the official checklist remains the normative source.
@@ -417,9 +462,9 @@ def _tripod_ai_rows() -> list[dict[str, str]]:
         ("14", "D;E", "Fairness approach", "No person-level protected attributes; limitation stated", "Not applicable"),
         ("15", "D", "Model output and thresholds", "Probability outputs and fold-derived thresholds", "Reported"),
         ("16", "D;E", "Development/evaluation differences", "Development versus update cohort tables", "Reported"),
-        ("17", "D;E", "Ethics approval and consent", "Private IEC record and approved amendments", "Pending"),
-        ("18a", "D;E", "Funding and funder role", "Final author declaration", "Pending"),
-        ("18b", "D;E", "Conflicts and disclosures", "Final author declaration", "Pending"),
+        ("17", "D;E", "Ethics approval and consent", "Original approval reported; exact amendment wording requires restricted signed records", "Pending exact amendment wording"),
+        ("18a", "D;E", "Funding and funder role", "Author declaration in final_reporting_addendum.md", "Reported"),
+        ("18b", "D;E", "Conflicts and disclosures", "Author declaration in final_reporting_addendum.md", "Reported"),
         ("18c", "D;E", "Protocol availability", "docs/02; PA-01; PA-02; execution lock", "Reported"),
         ("18d", "D;E", "Study registration", "Final registration statement or identifier", "Pending"),
         ("18e", "D;E", "Data availability", "FDA/PubChem terms and final archive statement", "Pending"),
@@ -451,11 +496,20 @@ def _tripod_ai_rows() -> list[dict[str, str]]:
     ]
     if tuple(row["item"] for row in rows) != TRIPOD_AI_ITEM_IDS:
         raise AssertionError("TRIPOD+AI mapping must contain all 52 official subitems")
+    by_item = {row["item"]: row for row in rows}
+    with resolution_path.open(encoding="utf-8", newline="") as stream:
+        resolutions = list(csv.DictReader(stream))
+    resolved_items = [row["item_id"] for row in resolutions]
+    if len(set(resolved_items)) != len(resolved_items) or not set(resolved_items) <= by_item.keys():
+        raise AssertionError("TRIPOD+AI addendum must use unique official subitem identifiers")
+    for resolution in resolutions:
+        row = by_item[resolution["item_id"]]
+        row["status"] = resolution["final_disposition"]
+        row["evidence_location"] = resolution["evidence_location"]
     return rows
 
 
-def _tripod_ai_mapping() -> str:
-    rows = _tripod_ai_rows()
+def _tripod_ai_mapping(rows: list[dict[str, str]]) -> str:
     body = "\n".join(
         f"| {row['item']} | {row['applies_to']} | {row['requirement']} | "
         f"{row['evidence_location']} | {row['status']} |"
@@ -463,7 +517,7 @@ def _tripod_ai_mapping() -> str:
     )
     return f"""# TRIPOD+AI applicability map
 
-This project is a comparative drug-level prediction benchmark rather than a clinical patient-risk model. The table maps every official TRIPOD+AI item/subitem identifier. `Pending` is retained for author, governance, registration, archive, or final-model details that cannot be truthfully completed by code. `Not applicable` is used for person-level or implementation items that do not fit this drug-record benchmark.
+This table maps each of the 52 official TRIPOD+AI item and subitem identifiers to the comparative drug-level prediction benchmark. It incorporates the latest dispositions from `tripod_ai_resolution_addendum.csv`.
 
 | Item | D/E | Concise requirement | Exact project evidence | Disposition |
 |---|---|---|---|---|
@@ -471,7 +525,7 @@ This project is a comparative drug-level prediction benchmark rather than a clin
 
 Normative source: Collins GS, Moons KGM, Dhiman P, et al. BMJ. 2024;385:e078378. doi:10.1136/bmj-2023-078378. Expanded checklist version 7-February-2024: https://www.tripod-statement.org/wp-content/uploads/2024/04/TRIPODAI-Supplement.pdf.
 
-The student and faculty guide must resolve every `Pending` row and check page/line locations against the current official checklist before submission. This file is an applicability aid, not a certification claim.
+Exact IEC amendment wording awaits verification against the signed records. Authors should verify manuscript page and line references against the official checklist before submission.
 """
 
 
@@ -480,10 +534,10 @@ def _presentation_outline(summary: dict) -> str:
     return f"""# Presentation and poster outline
 
 ## Slide 1 — One question
-Does one frozen MAMMAL vector improve a strong conventional molecular baseline for drug-level DILI concern?
+Does one frozen mean-pooled MAMMAL representation improve a strong conventional molecular baseline for drug-level DILI concern?
 
 ## Slide 2 — Evidence flow
-1,336 FDA records → 982 non-ambiguous records reviewed → {summary['flow']['eligible_drugs']} eligible → {summary['flow']['development_drugs']} development + {summary['flow']['update_drugs']} untouched update drugs.
+1,336 FDA records → 982 non-ambiguous records reviewed → {summary['flow']['eligible_drugs']} eligible → {summary['flow']['development_drugs']} development + {summary['flow']['update_drugs']} untouched release-era drugs.
 
 ## Slide 3 — Matched experiment
 Show Models A–D. Emphasise that B versus D changes only the added MAMMAL block.
@@ -495,10 +549,10 @@ Show chemical grouping, repeated nested validation, training-fold-only preproces
 Display `primary_effect.svg`: ΔAUROC {primary['delta_auroc']:+.3f}, 95% CI {primary['ci95'][0]:+.3f} to {primary['ci95'][1]:+.3f}. State the locked interpretation verbatim: {primary['interpretation']}
 
 ## Slide 6 — More than AUROC
-Show PR-AUROC, Brier score, calibration, threshold performance, and `repeat_stability.svg`.
+Show average precision (AP), Brier score, calibration, threshold performance, and `repeat_stability.svg`. State that the legacy `pr_auroc` field is scikit-learn average precision, not trapezoidal PR-curve area.
 
 ## Slide 7 — Robustness and transport
-Compare vMost-vNo, balanced-class, optimistic random-split, and untouched update results. Keep the random split explicitly non-primary.
+Compare vMost-vNo, balanced-class, optimistic random-split, and untouched release-era results. Keep the random split explicitly non-primary.
 
 ## Slide 8 — Important false negatives
 Show persistence below both Youden and sensitivity-prioritised thresholds with curation context. Do not use errors to alter the fitted pipeline.
@@ -507,7 +561,7 @@ Show persistence below both Youden and sensitivity-prioritised thresholds with c
 Drug is not patient; concern is not perfect truth; structure omits exposure and host biology; pretraining overlap is unknown; one frozen recipe is not the model family.
 
 ## Slide 10 — Reproducibility
-Show the protocol/config/code locks, G2/G3/G4/G5 hashes, public reproduction path, and the final scope statement.
+Show the protocol, configuration and code locks, G2–G4 lineage, and the public reproduction path. Identify G5 as the historical verdict bound to its original report manifests, and show the current manifest separately.
 
 ## Poster arrangement
 Use a three-column flow: question/design → primary effect and metrics → robustness/errors/limitations. Keep the primary effect directly below the B-versus-D diagram and reserve the largest visual area for the answer, not the technology branding.
@@ -516,7 +570,7 @@ Use a three-column flow: question/design → primary effect and metrics → robu
 
 def _kuhs_submission_protocol(summary: dict) -> tuple[str, dict]:
     sections = {
-        "title": "Incremental value of frozen MAMMAL molecular embeddings for drug-level liver-injury concern classification",
+        "title": "Incremental value of a frozen mean-pooled MAMMAL representation for drug-level liver-injury concern classification",
         "introduction": (
             "Drug-induced liver injury is a clinically important and mechanistically diverse safety problem. "
             "DILIrank 2.0 organises FDA-approved drugs by established concern using regulatory labelling and causality evidence. "
@@ -525,13 +579,13 @@ def _kuhs_submission_protocol(summary: dict) -> tuple[str, dict]:
             "This study therefore compares matched logistic-regression models under repeated nested scaffold-grouped validation, with one primary contrast and a prospectively defined practical-gain benchmark."
         ),
         "objectives": (
-            "Primary: estimate the paired change in AUROC when one frozen MAMMAL embedding is added to descriptors and a Morgan fingerprint. "
+            "Primary: estimate the paired change in AUROC when one frozen mean-pooled MAMMAL representation is added to descriptors and a Morgan fingerprint. "
             "Secondary: describe calibration, precision-recall performance, threshold behaviour, important vMost false negatives, pre-specified robustness analyses, and transport to drugs added in DILIrank 2.0."
         ),
         "methodology": (
             f"Public DILIrank 2.0 records were parsed and checked against fixed counts. Ambiguous labels were excluded. Chemical identities, active moieties, parent structures, stereochemistry, duplicate parents, conflicts, biologics, mixtures and unsupported complexes were adjudicated under a versioned rule set. Of 1,336 records, {summary['flow']['eligible_drugs']} were structurally eligible. The primary development population comprised {summary['flow']['development_drugs']} original-list drugs; {summary['flow']['update_drugs']} added drugs were isolated before grouping and retained for one exploratory transport evaluation. "
-            "Model A used pre-specified physicochemical descriptors. Model B added 2,048-bit radius-2 chirality-aware Morgan fingerprints. Model C used a frozen 768-dimensional MAMMAL vector. Model D combined Model B with MAMMAL. All models used the same L2-regularised logistic-regression family and tuning grid. MAMMAL weights, checkpoint revision, tokenizer files, checkpoint-native prompt, final encoder state, attention-mask-aware mean pooling, L2 normalisation, length rule and CPU runtime were frozen after a label-blind technical pilot. "
-            "Ring-containing drugs were grouped by Bemis–Murcko scaffold and acyclic drugs by fingerprint similarity. The primary analysis used five repeats of nested five-fold scaffold-grouped cross-validation. Imputation, scaling, regularisation and thresholds were selected inside training partitions. The primary estimand was the arithmetic mean of repeat-level AUROC(Model D) minus AUROC(Model B). A 95% interval used 2,000 paired complete-scaffold bootstrap resamples and was interpreted against zero and a +0.03 practical benchmark. Secondary measures included PR-AUROC, Brier score, calibration, sensitivity, specificity, precision and balanced accuracy. Pre-specified sensitivity analyses examined vMost versus vNo, class weighting and an explicitly optimistic random split. All stages were hash-bound and independently gated before result narration."
+            "Model A used pre-specified physicochemical descriptors. Model B added 2,048-bit radius-2 chirality-aware Morgan fingerprints. Model C used the frozen 768-dimensional mean-pooled MAMMAL representation. Model D combined Model B with that representation. All models used the same L2-regularised logistic-regression family and tuning grid. MAMMAL weights, checkpoint revision, tokenizer files, checkpoint-native prompt, final encoder state, attention-mask-aware mean pooling, L2 normalisation, length rule and CPU runtime were frozen after a label-blind technical pilot; this was not MAMMAL's published task-specific fine-tuning regime. "
+            "Ring-containing drugs were grouped by Bemis–Murcko scaffold and acyclic drugs by fingerprint similarity. The primary analysis used five repeats of nested five-fold scaffold-grouped cross-validation. Imputation, scaling, regularisation and thresholds were selected inside training partitions. The primary estimand was the arithmetic mean of repeat-level AUROC(Model D) minus AUROC(Model B). A 95% percentile interval used 2,000 paired complete-group bootstrap resamples of frozen out-of-fold predictions. It is conditional on the saved predictions. We interpreted it against zero and a +0.03 practical benchmark. Secondary measures included scikit-learn average precision (not trapezoidal precision-recall area), Brier score, calibration, sensitivity, specificity, precision and balanced accuracy. Pre-specified sensitivity analyses examined vMost versus vNo, class weighting and an explicitly optimistic random split. All stages were hash-bound and independently gated before result narration."
         ),
         "implications": (
             f"The observed paired AUROC change was {summary['primary']['delta_auroc']:+.3f} with a 95% confidence interval from {summary['primary']['ci95'][0]:+.3f} to {summary['primary']['ci95'][1]:+.3f}. {summary['primary']['interpretation']} "
@@ -570,8 +624,10 @@ def generate_research_report(
     site_data_path: str | Path | None = None,
     site_public_directory: str | Path | None = None,
 ) -> dict:
-    g3 = require_feature_fold_lock()
-    g4 = require_prediction_lock()
+    # Report regeneration is read-only with respect to the analysis. It accepts
+    # reporting-source edits only when every frozen input, lineage hash, and
+    # independent G3/G4 verdict still verifies byte-for-byte.
+    g3, g4 = require_frozen_reporting_locks()
     expected_inputs = {
         "cohort": (Path(cohort_path), Path("data/processed/cohort_audit.csv")),
         "folds": (Path(folds_path), Path("artifacts/folds/development_folds.csv")),
@@ -605,6 +661,12 @@ def generate_research_report(
         "stratified_random": _validate_result_lineage(random_results_path, "stratified_random"),
         "class_balanced": _validate_result_lineage(balanced_results_path, "class_balanced"),
     }
+    resolution_path = (
+        Path(site_public_directory) / TRIPOD_AI_RESOLUTION.name
+        if site_public_directory is not None
+        else TRIPOD_AI_RESOLUTION
+    )
+    tripod_rows = _tripod_ai_rows(resolution_path)
     target = Path(output_directory)
     target.mkdir(parents=True, exist_ok=True)
 
@@ -619,10 +681,9 @@ def generate_research_report(
     (target / "primary_effect.svg").write_text(
         _primary_svg(results["primary"]), encoding="utf-8"
     )
-    primary_repeat_metrics = pd.read_csv(
-        Path(results_path).with_name(f"{Path(results_path).stem}.repeat_metrics.csv")
-    )
-    primary_repeat_metrics.to_csv(target / "repeat_stability.csv", index=False)
+    repeat_metrics_path = Path(results_path).with_suffix(".repeat_metrics.csv")
+    shutil.copyfile(repeat_metrics_path, target / "repeat_stability.csv")
+    primary_repeat_metrics = pd.read_csv(repeat_metrics_path)
     (target / "repeat_stability.svg").write_text(
         _repeat_stability_svg(primary_repeat_metrics), encoding="utf-8"
     )
@@ -676,7 +737,7 @@ def generate_research_report(
                 "singleton_groups": int((folds["scaffold_id"].value_counts() == 1).sum()),
             },
             {
-                "population": "added-in-2.0 untouched update",
+                "population": "added-in-2.0 untouched release-era",
                 "drugs": len(update_groups),
                 "groups": int(update_groups["scaffold_id"].nunique()),
                 "largest_group": int(update_groups["scaffold_id"].value_counts().max()),
@@ -690,7 +751,7 @@ def generate_research_report(
     summary = {
         "status": "complete",
         "research_question": (
-            "Does adding one frozen MAMMAL molecular embedding improve drug-level DILI "
+            "Does adding one frozen mean-pooled MAMMAL representation improve drug-level DILI "
             "concern discrimination beyond descriptors and a Morgan fingerprint?"
         ),
         "answer": primary["interpretation"],
@@ -701,8 +762,9 @@ def generate_research_report(
         "robustness": robustness,
         "flow": flow,
         "important_false_negative_rows": len(errors),
+        "important_false_negative_drugs": int(errors["drug_id"].nunique()),
         "precision_diagnostics": _load_json("audit/qc/precision_simulation.summary.json"),
-        "uncertainty_note": "Per-model uncertainty tables describe variation across five repeats; the primary inferential interval is the complete-scaffold paired bootstrap.",
+        "uncertainty_note": "Per-model repeat statistics describe variation across five dependent repeats. The paired complete-group bootstrap interval is conditional on the frozen out-of-fold predictions and does not repeat model development.",
         "convergence": {
             "primary": results["convergence"],
             "robustness": {name: value["convergence"] for name, value in robustness.items()},
@@ -735,11 +797,9 @@ def generate_research_report(
         _plain_language_summary(summary), encoding="utf-8"
     )
     (target / "tripod_ai_applicability.md").write_text(
-        _tripod_ai_mapping(), encoding="utf-8"
+        _tripod_ai_mapping(tripod_rows), encoding="utf-8"
     )
-    pd.DataFrame(_tripod_ai_rows()).to_csv(
-        target / "tripod_ai_checklist.csv", index=False
-    )
+    pd.DataFrame(tripod_rows).to_csv(target / "tripod_ai_checklist.csv", index=False)
     (target / "presentation_outline.md").write_text(
         _presentation_outline(summary), encoding="utf-8"
     )
@@ -760,9 +820,8 @@ def generate_research_report(
                 else None
             ),
             "generated_files": {
-                str(path.relative_to(target)): sha256_file(path)
-                for path in sorted(target.iterdir())
-                if path.is_file() and path.name != "report_manifest.json"
+                name: sha256_file(target / name)
+                for name in sorted(REPORT_COMPANION_FILES)
             },
         },
     )

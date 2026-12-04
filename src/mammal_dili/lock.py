@@ -65,6 +65,17 @@ def create_protocol_lock(path: str | Path = LOCK_PATH) -> dict:
     return marker
 
 
+def require_governance_evidence(marker: dict) -> None:
+    recorded_path = marker.get("governance_evidence")
+    if (
+        not isinstance(recorded_path, str)
+        or recorded_path.replace("\\", "/") != CLEARANCE_PATH.as_posix()
+        or not CLEARANCE_PATH.is_file()
+        or marker.get("governance_evidence_sha256") != sha256_file(CLEARANCE_PATH)
+    ):
+        raise RuntimeError("Protocol lock governance evidence is missing or changed")
+
+
 def require_protocol_lock(path: str | Path = LOCK_PATH) -> dict:
     target = Path(path)
     if not target.exists():
@@ -77,6 +88,7 @@ def require_protocol_lock(path: str | Path = LOCK_PATH) -> dict:
         raise RuntimeError("Outcome modelling refused: protocol lock is not active")
     if marker.get("config_bundle_sha256") != current_hash:
         raise RuntimeError("Outcome modelling refused: configuration changed after protocol lock")
+    require_governance_evidence(marker)
     current_amendments = _validate_amendments()
     if marker.get("approved_amendment_hashes") != current_amendments:
         raise RuntimeError("Outcome modelling refused: approved amendment changed after protocol lock")

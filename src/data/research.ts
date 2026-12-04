@@ -15,7 +15,7 @@ export const studyStats = [
   { value: "1,336", label: "approved drugs in DILIrank 2.0", tone: "blue" },
   { value: "809", label: "independently reviewed eligible drugs", tone: "teal" },
   { value: "568", label: "locked chemical groups", tone: "amber" },
-  { value: "675 + 134", label: "development plus untouched update drugs", tone: "purple" },
+  { value: "675 + 134", label: "development plus untouched release-era drugs", tone: "purple" },
 ];
 
 export const labelCounts = [
@@ -43,14 +43,14 @@ export const models = [
   {
     id: "C",
     name: "MAMMAL only",
-    blocks: ["Frozen MAMMAL embedding"],
+    blocks: ["Frozen mean-pooled MAMMAL representation"],
     role: "Reveals how the pretrained representation behaves by itself.",
     accent: "purple",
   },
   {
     id: "D",
     name: "Expanded model",
-    blocks: ["Physicochemical descriptors", "Morgan fingerprint", "Frozen MAMMAL embedding"],
+    blocks: ["Physicochemical descriptors", "Morgan fingerprint", "Frozen mean-pooled MAMMAL representation"],
     role: "Adds exactly one information block to Model B. This is the primary test.",
     accent: "amber",
   },
@@ -114,7 +114,7 @@ export const phases: Phase[] = [
     period: "Month 3",
     title: "Representation generation",
     question: "Can all three feature blocks be regenerated from the same locked parent structure?",
-    summary: "Create descriptors, chirality-aware Morgan bits, and frozen MAMMAL vectors with complete manifests and coverage checks.",
+    summary: "Create descriptors, chirality-aware Morgan bits, and frozen mean-pooled MAMMAL vectors with complete manifests and coverage checks.",
     work: [
       "Calculate the pre-specified descriptor set and 2,048 radius-2 Morgan bits.",
       "Generate the pilot-locked embedding without changing MAMMAL weights.",
@@ -130,7 +130,7 @@ export const phases: Phase[] = [
     gate: "G4",
     period: "Month 4",
     title: "Nested scaffold validation",
-    question: "Does MAMMAL add information when close chemical relatives cannot cross the train–test boundary?",
+    question: "Does MAMMAL add information when each scaffold or acyclic cluster stays within one partition?",
     summary: "All four representation sets use the same L2 logistic regression, drugs, folds, preprocessing discipline, and tuning opportunities.",
     work: [
       "Generate five repeats of nested five-fold scaffold-grouped validation.",
@@ -152,7 +152,7 @@ export const phases: Phase[] = [
     work: [
       "Calculate mean repeat-level Model D minus Model B AUROC.",
       "Construct the locked 95% confidence interval from 2,000 complete-scaffold resamples.",
-      "Report PR-AUROC, Brier score, calibration, thresholds, and vMost false negatives.",
+      "Report average precision (not trapezoidal PR area), Brier score, calibration, thresholds, and vMost false negatives.",
       "Complete pre-specified sensitivity analyses, TRIPOD+AI mapping, and reproducibility archive.",
     ],
     evidence: ["Primary effect figure", "Calibration plots", "Error review", "Reproducible report"],
@@ -188,8 +188,8 @@ export const outcomes = [
     headline: "Discrimination improves, but practical importance remains uncertain.",
     detail: "A positive effect is supported, yet the data do not prove the gain reaches the locked operational benchmark.",
     caution: "Do not compress this into a binary claim that “MAMMAL works.”",
-    position: 64,
-    width: 25,
+    position: 60,
+    width: 28,
   },
   {
     id: "inconclusive",
@@ -204,12 +204,22 @@ export const outcomes = [
   {
     id: "exclude",
     label: "Important gain excluded",
-    range: "Upper CI below +0.03; interval may cross 0",
+    range: "95% CI crosses 0 and stays below +0.03",
     headline: "The pre-specified important improvement is excluded under this design.",
     detail: "A small benefit may remain possible, but the observed precision argues against a meaningfully larger gain in this setting.",
     caution: "This applies to the selected representation—not every MAMMAL strategy.",
     position: 36,
     width: 30,
+  },
+  {
+    id: "small",
+    label: "Small positive gain",
+    range: "95% CI wholly between 0 and +0.03",
+    headline: "The analysis supports a small improvement below the practical benchmark.",
+    detail: "The expanded model improves discrimination under this design, with the interval excluding a gain as large as +0.03.",
+    caution: "The result applies to the drug-level benchmark and selected representation.",
+    position: 50,
+    width: 16,
   },
   {
     id: "worse",
@@ -228,7 +238,7 @@ export const outcomes = [
     headline: "Predictive incremental value is not evaluated.",
     detail: "The engineering result is that this pre-specified extraction contract could not meet its repeatability or coverage gate.",
     caution: "Technical infeasibility is not a negative predictive-performance result.",
-    position: 8,
+    position: 50,
     width: 0,
   },
 ];
@@ -237,7 +247,7 @@ export const limitations = [
   ["Drug ≠ patient", "DILIrank records concern assigned to medicines, not a person’s dose, genetics, comorbidities, co-medications, immune state, or clinical course."],
   ["Concern ≠ perfect truth", "Labels reflect regulatory and published evidence. vNo means no established concern under the dataset method—not biological impossibility."],
   ["Structure is partial", "Dose, exposure, reactive metabolism, immune effects, and host susceptibility are outside the primary molecule-only representation."],
-  ["Pretraining overlap is unknown", "Scaffold separation prevents downstream analogue leakage, but it cannot prove that MAMMAL never encountered a study molecule during pretraining."],
+  ["Pretraining overlap is unknown", "The split prevents chemical-group overlap between downstream training and testing. Similar drugs can belong to different groups, and MAMMAL may have seen some study molecules in pretraining."],
   ["One recipe, not a model family", "A result applies to one frozen checkpoint, prompt, layer, pooling rule, classifier, cohort, and validation procedure."],
 ];
 
@@ -251,9 +261,22 @@ export const glossary = [
   ["Morgan fingerprint", "A 2,048-bit summary of local atom neighbourhoods, generated here with radius 2 and chirality."],
   ["Nested cross-validation", "Inner folds select hyperparameters; untouched outer folds estimate performance."],
   ["Out-of-fold prediction", "A probability produced for a drug by a model that did not train on its outer test fold."],
-  ["Practical-gain benchmark", "The proposed +0.03 AUROC improvement that must be signed off before results are inspected."],
+  ["Practical-gain benchmark", "The +0.03 AUROC improvement specified before results were inspected."],
   ["Scaffold", "A molecule’s core ring-and-linker framework, used to keep related chemistry in one evaluation group."],
   ["vNo", "No established DILI concern under DILIrank’s rules; it is not proof of absolute safety."],
+] as const;
+
+export const resultDownloads = [
+  ["research_report.md", "Full research report"],
+  ["final_reporting_addendum.md", "Final reporting addendum"],
+  ["plain_language_summary.md", "Plain-language summary"],
+  ["tripod_ai_resolution_addendum.csv", "TRIPOD+AI resolution audit"],
+  ["kuhs_submission_protocol.md", "KUHS protocol draft"],
+  ["important_false_negatives.csv", "False-negative audit data"],
+  ["model_performance.csv", "Model performance data"],
+  ["tanimoto_separation.md", "Post-hoc chemical separation"],
+  ["largest_group_influence.md", "Post-hoc largest-group influence"],
+  ["download_manifest.json", "Full report bundle checksums"],
 ] as const;
 
 export const sources = [

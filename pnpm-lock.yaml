@@ -21,9 +21,6 @@ importers:
         specifier: ^19.2.0
         version: 19.2.8(react@19.2.8)
     devDependencies:
-      '@rolldown/binding-win32-arm64-msvc':
-        specifier: 1.2.3
-        version: 1.2.3
       '@testing-library/jest-dom':
         specifier: 6.9.1
         version: 6.9.1
@@ -2919,7 +2916,8 @@ snapshots:
   '@rolldown/binding-openharmony-arm64@1.2.3':
     optional: true
 
-  '@rolldown/binding-win32-arm64-msvc@1.2.3': {}
+  '@rolldown/binding-win32-arm64-msvc@1.2.3':
+    optional: true
 
   '@rolldown/binding-win32-x64-msvc@1.2.3':
     optional: true

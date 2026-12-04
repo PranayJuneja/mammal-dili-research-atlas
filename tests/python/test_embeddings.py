@@ -292,3 +292,31 @@ def test_full_validation_binds_repeat_to_exact_sample_hash(tmp_path, monkeypatch
             "configs/mammal_embedding.yaml",
             tmp_path / "report.json",
         )
+
+
+
+def test_full_validation_rejects_matching_artifacts_for_wrong_sample(tmp_path, monkeypatch):
+    full_input = tmp_path / "full.csv"
+    deterministic_sample = tmp_path / "sample.csv"
+    pd.DataFrame({"drug_id": ["a", "b"], "standardised_isomeric_smiles": ["CC", "CCC"]}).to_csv(
+        full_input, index=False
+    )
+    sample = mammal.select_embedding_verification_sample(full_input, deterministic_sample)
+    sample.loc[0, "standardised_isomeric_smiles"] = "CCCC"
+    sample.to_csv(deterministic_sample, index=False)
+    arrays = [{"drug_ids": np.array(["a", "b"])}, {"drug_ids": sample["drug_id"].to_numpy()}]
+    manifests = [
+        {"input_sha256": sha256_file(full_input)},
+        {"input_sha256": sha256_file(deterministic_sample)},
+    ]
+    calls = iter(zip(arrays, manifests, strict=True))
+    monkeypatch.setattr(mammal, "_load_and_validate_run", lambda *_: next(calls))
+    with pytest.raises(AssertionError, match="seeded 5%"):
+        validate_full_extraction(
+            full_input,
+            deterministic_sample,
+            tmp_path / "full.npz",
+            tmp_path / "repeat.npz",
+            "configs/mammal_embedding.yaml",
+            tmp_path / "report.json",
+        )

@@ -4,6 +4,7 @@ import { ArrowRight, CheckCircle, Circle, Flask } from "@phosphor-icons/react";
 import { useState } from "react";
 
 import { phases } from "@/data/research";
+import { selectTabWithKeyboard } from "./tab-keyboard";
 
 export function StudySpine() {
   const [activeId, setActiveId] = useState(phases[0].id);
@@ -11,14 +12,15 @@ export function StudySpine() {
 
   return (
     <div className="study-spine">
-      <div className="spine-track" role="tablist" aria-label="Research phases">
+      <div className="spine-track" role="tablist" aria-label="Research phases" onKeyDown={selectTabWithKeyboard}>
         {phases.map((phase) => (
           <button
             key={phase.id}
             type="button"
             role="tab"
             aria-selected={phase.id === active.id}
-            aria-controls={`phase-panel-${phase.id}`}
+            aria-controls="phase-panel"
+            tabIndex={phase.id === active.id ? 0 : -1}
             id={`phase-tab-${phase.id}`}
             className={phase.id === active.id ? "phase-tab is-active" : "phase-tab"}
             onClick={() => setActiveId(phase.id)}
@@ -36,14 +38,15 @@ export function StudySpine() {
       </div>
       <article
         className="phase-panel"
-        id={`phase-panel-${active.id}`}
+        id="phase-panel"
+        tabIndex={0}
         role="tabpanel"
         aria-labelledby={`phase-tab-${active.id}`}
       >
         <div className="phase-panel-head">
           <span className="eyebrow">{active.period} · {active.gate}</span>
           <span className={`status-pill status-pill--${active.status}`}>
-            {active.status === "cleared" ? "Clearance reported" : active.status === "next" ? "Active next gate" : "Planned"}
+            {active.status === "cleared" ? "Original gate passed" : active.status === "next" ? "Active next gate" : "Planned"}
           </span>
         </div>
         <h3>{active.question}</h3>

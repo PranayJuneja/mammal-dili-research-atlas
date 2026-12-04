@@ -61,7 +61,7 @@ All primary parameters belong in versioned configuration files:
 - curation rules;
 - descriptor list;
 - fingerprint settings;
-- MAMMAL embedding contract;
+- frozen mean-pooled MAMMAL representation contract;
 - eligibility codes;
 - scaffold and acyclic clustering rules;
 - fold/repeat count;

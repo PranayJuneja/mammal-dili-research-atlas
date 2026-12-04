@@ -1,5 +1,7 @@
 # Statistical Analysis Plan
 
+> **Submission terminology annotation (added after analysis; no SAP change):** The SAP's historical “precision-recall AUROC” label was implemented as scikit-learn `average_precision_score`. Reader-facing reporting therefore uses average precision (AP); AP is not trapezoidal precision--recall curve area, while the legacy `pr_auroc` field remains machine-compatible. The tested feature was the frozen mean-pooled MAMMAL representation, not task-specific fine-tuning.
+
 ## Status and lock rule
 
 This is the analysis specification to be reviewed with the biostatistical adviser. All highlighted open choices must be resolved before model performance is inspected. After lock, changes require a dated protocol deviation or amendment.
@@ -86,7 +88,7 @@ Do not use “equivalent” unless an explicit equivalence design and adequate p
 
 For every model and relevant analysis set report:
 
-- precision-recall AUROC;
+- average precision (AP; scikit-learn `average_precision_score`, not trapezoidal precision--recall curve area);
 - sensitivity;
 - specificity;
 - positive predictive value/precision;

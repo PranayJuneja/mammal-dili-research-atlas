@@ -14,7 +14,7 @@ from sklearn.metrics import (
     roc_auc_score,
 )
 
-from mammal_dili.config import validate_config
+from mammal_dili.config import validate_config, validate_locked_analysis_config
 from mammal_dili.gates import G3_PATH, G4_PATH, PREDICTION_PATHS, require_prediction_lock
 from mammal_dili.io import sha256_file, write_json
 from mammal_dili.lock import LOCK_PATH, require_protocol_lock
@@ -55,7 +55,7 @@ def _interpret(lower: float, upper: float, delta: float) -> tuple[str, str]:
         return "inconclusive", "Inconclusive for superiority and practical importance."
     if upper < 0:
         return "worse", "The expanded model performs worse under the locked procedure."
-    if lower >= 0 and upper < delta:
+    if lower > 0 and upper < delta:
         return "small_gain", "A small positive gain is supported; the pre-specified important gain is excluded."
     if upper < delta:
         return (
@@ -63,6 +63,17 @@ def _interpret(lower: float, upper: float, delta: float) -> tuple[str, str]:
             "Superiority is not established; the pre-specified important gain is excluded.",
         )
     raise AssertionError("Unreachable interpretation interval")
+
+
+def _fit_convergence(predictions: pd.DataFrame, fit_columns: list[str]) -> dict[str, int]:
+    warning_counts = predictions.groupby(fit_columns)["convergence_warnings"]
+    if not warning_counts.nunique(dropna=False).eq(1).all():
+        raise AssertionError("Prediction rows disagree on a fit's convergence warnings")
+    warnings_per_fit = warning_counts.first()
+    return {
+        "warning_count": int(warnings_per_fit.sum()),
+        "fits_with_warnings": int(warnings_per_fit.gt(0).sum()),
+    }
 
 
 def _validate_estimation_input(
@@ -102,7 +113,7 @@ def estimate_results(
     analysis_key: str = "primary",
 ) -> dict:
     protocol = require_protocol_lock()
-    config = validate_config(config_path)
+    config = validate_locked_analysis_config(config_path)
     predictions, gate = _validate_estimation_input(predictions_path, analysis_key)
     repeat_metrics = []
     for (model, repeat), frame in predictions.groupby(["model", "repeat"]):
@@ -169,9 +180,8 @@ def estimate_results(
         "models": summary,
         "model_repeat_uncertainty": repeat_uncertainty,
         "convergence": {
-            "warning_count": int(predictions["convergence_warnings"].sum()),
-            "fits_with_warnings": int((predictions["convergence_warnings"] > 0).sum()),
-            "disposition": "All convergence warnings are disclosed; no fit is silently removed.",
+            **_fit_convergence(predictions, ["model", "repeat", "outer_fold"]),
+            "disposition": "Counts describe outer fits. Inner tuning warnings are recorded separately.",
         },
         "provenance": {
             "bootstrap_seed": int(config["bootstrap_seed"]),
@@ -211,9 +221,9 @@ def estimate_results(
 def estimate_update_results(
     predictions_path: str | Path, config_path: str | Path, output_path: str | Path
 ) -> dict:
-    """Estimate untouched update-cohort performance with complete-scaffold uncertainty."""
+    """Estimate untouched release-era-cohort performance with complete-scaffold uncertainty."""
     protocol = require_protocol_lock()
-    config = validate_config(config_path)
+    config = validate_locked_analysis_config(config_path)
     predictions, _ = _validate_estimation_input(predictions_path, "update_transport", update=True)
     if set(predictions["release_group"]) != {"added-in-2.0"}:
         raise AssertionError("External transport estimates require only added-in-2.0 rows")
@@ -255,10 +265,7 @@ def estimate_update_results(
             "bootstrap_successful_resamples": len(bootstrap),
             "interpretation": "Exploratory transport evidence; it does not replace the primary result.",
         },
-        "convergence": {
-            "warning_count": int(predictions["convergence_warnings"].sum()),
-            "fits_with_warnings": int((predictions["convergence_warnings"] > 0).sum()),
-        },
+        "convergence": _fit_convergence(predictions, ["model"]),
         "provenance": {
             "bootstrap_seed": int(config["bootstrap_seed"]) + 1,
             "config_file_sha256": sha256_file(config_path),

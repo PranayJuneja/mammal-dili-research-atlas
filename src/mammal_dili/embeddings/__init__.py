@@ -1,2 +1,1 @@
-"""Frozen MAMMAL representation extraction."""
-
+"""Frozen mean-pooled MAMMAL representation extraction."""

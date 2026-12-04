@@ -34,3 +34,26 @@ artifacts/**
 .DS_Store
 Thumbs.db
 *.tsbuildinfo
+.codex-local/
+
+# manuscript build intermediates
+manuscript/*.aux
+manuscript/*.bbl
+manuscript/*.blg
+manuscript/*.log
+manuscript/*.out
+manuscript/*.zip
+
+# Conditional inputs and private review materials
+/configs/curation.yaml
+/audit/pilot/frozen_pilot_v2.csv
+/audit/qc/full_embedding_validation.json
+/audit/reviews/phase-1/*.csv
+/audit/reviews/submission-blinded/*
+!/audit/reviews/submission-blinded/label_blinded_review_manifest.json
+/public/results/important_false_negatives.csv
+/tests/python/test_protocol.py
+/manuscript/BIOSTATISTICIAN_*.md
+/manuscript/IEC_WORDING_VERIFICATION_FORM.md
+/manuscript/sn-jnl.cls
+/manuscript/sn-basic.bst

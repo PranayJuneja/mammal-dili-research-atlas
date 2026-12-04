@@ -1,5 +1,7 @@
 # Master Protocol
 
+> **Submission terminology annotation (added after analysis; no protocol or analytic change):** The locked phrase “frozen MAMMAL embedding” denotes the executed frozen 768-dimensional, final-layer, all-attended-token mean-pooled MAMMAL representation. This investigator-defined fixed probe is not MAMMAL's published task-specific fine-tuning regime. “Precision-recall AUROC” in the original plan was implemented as scikit-learn `average_precision_score`; it is average precision (AP), not trapezoidal precision--recall curve area. The original machine-readable key `pr_auroc` is retained for compatibility.
+
 ## 1. Study identification
 
 **Design:** Six-month retrospective secondary-data comparative prediction-model study.
@@ -10,7 +12,7 @@
 
 ## 2. Research question
 
-Among eligible DILIrank 2.0 small-molecule drugs, does adding a pre-specified frozen MAMMAL embedding to Morgan fingerprints and physicochemical descriptors improve scaffold-separated prediction of established DILI concern?
+Among eligible DILIrank 2.0 small-molecule drugs, does adding the pre-specified frozen mean-pooled MAMMAL representation to Morgan fingerprints and physicochemical descriptors improve scaffold-separated prediction of established DILI concern?
 
 ## 3. Objectives and hypothesis
 
@@ -19,7 +21,7 @@ Among eligible DILIrank 2.0 small-molecule drugs, does adding a pre-specified fr
 Estimate the paired difference in discrimination between:
 
 - **Model B:** Morgan fingerprint plus physicochemical descriptors; and
-- **Model D:** the same Morgan fingerprint and descriptors plus a frozen MAMMAL embedding.
+- **Model D:** the same Morgan fingerprint and descriptors plus the frozen mean-pooled MAMMAL representation.
 
 The primary estimand is:
 
@@ -32,7 +34,7 @@ An AUROC gain of `0.03` is the proposed minimum practically important difference
 ### Secondary objectives
 
 - Compare all four representation models using the same prediction algorithm.
-- Evaluate precision-recall AUROC, calibration, classification performance, and important errors.
+- Evaluate average precision (AP), calibration, classification performance, and important errors.
 - Evaluate `vMost` versus `vNo` as the clearest concern contrast.
 - Test the locked pipeline on eligible drugs added in DILIrank 2.0.
 - Explore dose and the Rule of Two among reliably linked eligible oral drugs.
@@ -92,11 +94,11 @@ Model A plus a chirality-aware radius-2, 2,048-bit Morgan fingerprint.
 
 ### Model C: MAMMAL only
 
-The frozen, pilot-locked MAMMAL embedding.
+The frozen, pilot-locked mean-pooled MAMMAL representation.
 
 ### Model D: expanded model
 
-All Model B predictors plus the same frozen MAMMAL embedding used in Model C.
+All Model B predictors plus the same frozen mean-pooled MAMMAL representation used in Model C.
 
 ## 7. Label-blind technical pilot
 
@@ -139,7 +141,7 @@ Uncertainty will be estimated with 2,000 resamples of complete scaffold groups. 
 
 Secondary metrics are:
 
-- area under the precision-recall curve;
+- average precision (AP; scikit-learn `average_precision_score`, not trapezoidal precision--recall curve area);
 - sensitivity, specificity, precision, and balanced accuracy;
 - Brier score;
 - calibration intercept and slope;

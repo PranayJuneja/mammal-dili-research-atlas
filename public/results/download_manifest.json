@@ -1,20 +1,23 @@
 {
   "files": {
-    "research_report.md": "da3b78e7de9cfe196a55d70719972c0ba6a64636a79defdd27d3b26af1d4480a",
-    "plain_language_summary.md": "15c4e7d2991dc1d277b7712a9a0ee3cd898f37bea473930d8324c824636f178c",
-    "tripod_ai_applicability.md": "ff877f4060b3a9a52ae76ccab8e662b95fd5e681af3d70b6ce7fa711c8e96b5a",
-    "tripod_ai_checklist.csv": "39e2e3775fefe67180e2aa3d377951479959ae5e71eab2f1cabb37bf7e62f2f0",
-    "presentation_outline.md": "0b6e0d15cb96745c26138d1601d41f74bf09414373bd2ce8addecb97651b61d4",
-    "kuhs_submission_protocol.md": "d844f70f3b7e5719a4e75407d0a0a18e9ff100255497faa1b8f54ca99725ffd8",
-    "primary_effect.svg": "3d3bd129259f4205f5499a39954d171f5305ce62a3aec7daae632dad2070167a",
+    "research_report.md": "62dae51b9459887bca445aae6b9aea74d3ee68f94dea07d3cae7c92b51d1c97c",
+    "plain_language_summary.md": "7315a2e9d89d86cdb9b41243929b6fa748bb0e9a3ca31fe36e3181b8d237d4e3",
+    "tripod_ai_applicability.md": "d6458d7c55f44deff85ff1020bea92e25d6e11f7ad7378c347e1b6af6d2667be",
+    "tripod_ai_checklist.csv": "c6aa2b05a207c4931273784ef8cecbe7f1a231e2e989eb06c34b360176a504d4",
+    "presentation_outline.md": "7d67668db22625d857e2876c1828fcc7e6bd5e8969cf97b44c75d0d725eb595d",
+    "kuhs_submission_protocol.md": "571e46ea66e46747752a140a6074729c4b3c92b7b209b7f0e55c9da8f86d91c7",
+    "primary_effect.svg": "a0c6e0832157d35fec85f250498fede3c5fad83a91a4e50ff3a3baa1ed8e4479",
     "repeat_stability.svg": "8626ba4323d8ca99db1f8bb6f2ed18dbb3dece09094ab1030073af93bec4d625",
     "model_performance.csv": "2aa663636511658e421c6e923a1a4fef9439c81a6630cf1094cf1e6f5af86e05",
     "model_metric_uncertainty.csv": "a382f405bb89e2239dd13de00c606899a6109e6db87b9c3b386f676f843451ed",
     "sensitivity_analyses.csv": "fc63c30f6d3dd463dfdafc61848e67b5c739045c3be6b5bcd622aa7d8df3e3d3",
-    "important_false_negatives.csv": "f6425be660376bcd5cb49bd485d2a186c783fe830ef2426e0e081011d48c9504",
-    "final_reporting_addendum.md": "76e0cb0a77357f4bd88413ccf29f0ec7dc01d577388d53ee4c7e06935d3ee6af",
-    "tripod_ai_resolution_addendum.csv": "6580d776e4f1ba22ba20faa74e62b35ddd1a6f9250b179ab6d1451edcef948da",
-    "research_summary.json": "985ab48cff8717c8d1cb512165ddd86a9456a4ff8e16c20e274148531f027e5f",
-    "report_manifest.json": "7d0ae540646b575325863d4b0a13bb730abc58ddf1251ef7afd975df92bc0466"
+    "research_summary.json": "ad11c003c9788a459b72d8c4f9a2c43c834f8a464bdcaa38414b9f0941970e30",
+    "report_manifest.json": "89d4066bf2919ca521ee1f8e666df1666518fc58044ca254680576ef32fa5f15",
+    "final_reporting_addendum.md": "70522b9a63f81ca985c1786599c78938fcccd6ecb705670f5c150bf08a1b5808",
+    "largest_group_influence.md": "f9854146017e9e71108540fa3db8c324673f076500539f146366a86e98f6c1ba",
+    "largest_group_influence_summary.csv": "2c623f68495f1db082a9a6c020702a38e9ac8c0fb8804f29e5f12b98e948cc04",
+    "tanimoto_separation.md": "b08f8b95cdb12e7d5f53822b067a5167da4e5adea8c89c5595e29f98cb5c17f7",
+    "tanimoto_separation_summary.csv": "052e4e5366d22bf889db6afd6667be66c81fe79f23b573b703934e5723b98786",
+    "tripod_ai_resolution_addendum.csv": "aee2df1a1c2addca7d4fdd12c71374104d6d3562aa5e90f15cb8be5c3dc030ff"
   }
 }

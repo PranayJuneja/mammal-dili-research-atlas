@@ -1,0 +1,14 @@
+# Accepted manifests bind working-tree bytes, including the original line endings.
+.gitattributes text eol=lf
+environment/README.md text eol=lf
+configs/*.yaml text eol=lf
+environment/*-lock.txt text eol=crlf
+src/mammal_dili/**/*.py text eol=lf
+audit/**/*.md text eol=lf
+audit/**/*.json text eol=crlf
+audit/**/*.csv text eol=crlf
+audit/release/*.csv text eol=lf
+audit/reviews/submission-blinded/REVIEWER_ATTESTATION.md text eol=crlf
+# Preserve published checksums in raw GitHub downloads and repository ZIPs.
+public/results/* -text whitespace=cr-at-eol
+src/data/generated-results.json -text whitespace=cr-at-eol

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { ResultDashboard } from "../src/components/result-dashboard";
 import type { ResearchResults } from "../src/components/result-dashboard";
+import { resultDownloads } from "../src/data/research";
 
 const pending: ResearchResults = {
   status: "pending",
@@ -53,17 +54,24 @@ const complete: ResearchResults = {
 
 describe("ResultDashboard", () => {
   it("does not render performance before a complete result packet exists", () => {
-    const { container } = render(<ResultDashboard data={pending} />);
+    const { container } = render(<ResultDashboard data={pending} downloads={resultDownloads} />);
     expect(container).toBeEmptyDOMElement();
   });
 
   it("renders the frozen answer and report downloads for complete results", () => {
-    render(<ResultDashboard data={complete} />);
-    expect(screen.getByRole("heading", { name: "+0.012 AUROC added by MAMMAL." })).toBeInTheDocument();
+    render(<ResultDashboard data={complete} downloads={resultDownloads} />);
+    expect(screen.getByRole("heading", { name: "AUROC change with frozen MAMMAL: +0.0120" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Full research report" })).toHaveAttribute(
       "href",
       "/results/research_report.md",
     );
+  });
+
+  it("shows the primary result without transport evidence or local copies of draft files", () => {
+    render(<ResultDashboard data={{ ...complete, update_transport: null }} downloads={[]} />);
+    expect(screen.getByRole("heading", { name: "AUROC change with frozen MAMMAL: +0.0120" })).toBeInTheDocument();
+    expect(screen.queryByRole("navigation", { name: "Download research materials" })).toBeNull();
+    expect(screen.queryByText("Exploratory release-era transport")).toBeNull();
   });
 
   it("expands the effect scale instead of clipping a wide confidence interval", () => {
@@ -71,7 +79,7 @@ describe("ResultDashboard", () => {
       ...complete,
       primary: { ...complete.primary!, ci95: [-0.2, 0.14] as [number, number] },
     };
-    const { container } = render(<ResultDashboard data={wide} />);
+    const { container } = render(<ResultDashboard data={wide} downloads={resultDownloads} />);
     const interval = container.querySelector<HTMLElement>("[data-testid='effect-interval']");
     expect(interval).not.toBeNull();
     if (!interval) throw new Error("Effect interval was not rendered");

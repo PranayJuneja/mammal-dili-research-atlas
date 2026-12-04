@@ -4,7 +4,7 @@
 
 Every abstract, presentation, and report should make the primary comparison explicit:
 
-> In repeated scaffold-grouped evaluation of eligible DILIrank 2.0 drugs, adding the pre-specified frozen MAMMAL embedding to Morgan fingerprints and physicochemical descriptors changed AUROC by **[estimate]** (95% CI **[lower] to [upper]**).
+> In repeated scaffold-grouped evaluation of eligible DILIrank 2.0 drugs, adding the pre-specified frozen mean-pooled MAMMAL representation to Morgan fingerprints and physicochemical descriptors changed AUROC by **[estimate]** (95% CI **[lower] to [upper]**).
 
 Follow it immediately with interpretation relative to both zero and the pre-specified practical benchmark.
 
@@ -12,7 +12,7 @@ Follow it immediately with interpretation relative to both zero and the pre-spec
 
 ### Scenario A — Confidence interval wholly above 0.03
 
-**Say:** The results support a practically important incremental improvement for the selected frozen MAMMAL representation under this drug-level evaluation framework.
+**Say:** The results support a practically important incremental improvement for the selected frozen mean-pooled MAMMAL representation under this drug-level evaluation framework.
 
 **Do not say:** MAMMAL is clinically useful, prevents DILI, or predicts patient outcomes.
 
@@ -54,7 +54,7 @@ This is an engineering feasibility result, not a negative predictive-performance
 
 Interpret the result alongside:
 
-- **Precision-recall AUROC:** ranking performance focused on the positive class and affected by prevalence.
+- **Average precision (AP):** the implemented scikit-learn `average_precision_score`, a recall-increment-weighted precision summary affected by prevalence; it is not trapezoidal precision--recall curve area.
 - **Calibration:** whether predicted probabilities agree with observed concern frequency in this dataset.
 - **Brier score:** overall probability error.
 - **Sensitivity:** fraction of concern-positive drugs detected at a locked threshold.
@@ -68,7 +68,7 @@ A higher AUROC with worse calibration or dangerous error patterns deserves quali
 
 ### Main table
 
-| Model | Mean AUROC | PR-AUROC | Brier | Calibration intercept | Calibration slope |
+| Model | Mean AUROC | Average precision (AP) | Brier | Calibration intercept | Calibration slope |
 |---|---:|---:|---:|---:|---:|
 | A | | | | | |
 | B | | | | | |
@@ -124,5 +124,5 @@ If the interval is wide, the correct conclusion is uncertainty, not simplicity's
 
 Use a version of this paragraph in every dissemination artefact:
 
-> This study evaluates drug-level prediction of curated DILI concern within DILIrank 2.0. It does not estimate an individual patient's probability of liver injury, establish drug-specific causality, recommend prescribing decisions, or replace laboratory, clinical, pharmacovigilance, or regulatory assessment. Results apply to the specified frozen MAMMAL representation, conventional comparator, eligible cohort, and validation procedure.
+> This study evaluates drug-level prediction of curated DILI concern within DILIrank 2.0. It does not estimate an individual patient's probability of liver injury, establish drug-specific causality, recommend prescribing decisions, or replace laboratory, clinical, pharmacovigilance, or regulatory assessment. Results apply to the specified frozen mean-pooled MAMMAL representation, conventional comparator, eligible cohort, and validation procedure; task-specific fine-tuning was not tested.
 

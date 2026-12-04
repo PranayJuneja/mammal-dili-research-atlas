@@ -12,7 +12,10 @@ describe("research narrative invariants", () => {
     const modelB = models.find((model) => model.id === "B");
     const modelD = models.find((model) => model.id === "D");
     expect(modelB).toBeDefined();
-    expect(modelD?.blocks).toEqual([...(modelB?.blocks ?? []), "Frozen MAMMAL embedding"]);
+    expect(modelD?.blocks).toEqual([
+      ...(modelB?.blocks ?? []),
+      "Frozen mean-pooled MAMMAL representation",
+    ]);
   });
 
   it("covers the complete gated execution and interpretation map", () => {

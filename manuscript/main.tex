@@ -1,0 +1,515 @@
+% Journal of Cheminformatics research-article draft
+% Springer Nature template v3.1 (December 2024)
+% Numerical content is transcribed from hash-locked G4/G5 artifacts.
+\documentclass[pdflatex,sn-basic,a4paper]{sn-jnl}
+
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{threeparttable}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\usepackage{pgfplotstable}
+\usepackage{siunitx}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{url}
+
+% Reader-facing A4 review layout. The publisher will re-typeset after acceptance.
+\geometry{paper=a4paper,top=17mm,bottom=18mm,left=18mm,right=18mm,headsep=4mm,footskip=9mm}
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\floatsep}{7pt plus 2pt minus 2pt}
+\setlength{\intextsep}{7pt plus 2pt minus 2pt}
+\setlength{\abovecaptionskip}{4pt}
+\setlength{\belowcaptionskip}{2pt}
+\setlength{\parskip}{0pt}
+
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc,shapes.geometric}
+\pgfplotsset{compat=1.18}
+\sisetup{round-mode=places,round-precision=3,detect-all}
+
+\definecolor{navy}{HTML}{143B5D}
+\definecolor{blue}{HTML}{2A6F97}
+\definecolor{teal}{HTML}{2A9D8F}
+\definecolor{gold}{HTML}{E9C46A}
+\definecolor{orange}{HTML}{F4A261}
+\definecolor{red}{HTML}{C44536}
+\definecolor{ink}{HTML}{263238}
+\definecolor{pale}{HTML}{EEF5F8}
+\definecolor{pending}{HTML}{FFF3CD}
+
+\newcommand{\mammal}{MAMMAL}
+\newcommand{\dilirank}{DILIrank 2.0}
+\newcommand{\deltaauc}{\ensuremath{\Delta\mathrm{AUROC}}}
+\newcommand{\modelB}{\textbf{Model B}}
+\newcommand{\modelD}{\textbf{Model D}}
+
+\raggedbottom
+
+\begin{document}
+
+\title[Frozen mean-pooled MAMMAL representation in DILI prediction]{Incremental value of a frozen mean-pooled MAMMAL representation for DILIrank 2.0: a scaffold-grouped negative benchmark}
+
+\author*[1]{\fnm{Pranay} \sur{Juneja}}\email{pj@pranayjuneja.com}
+\author[2]{\fnm{Shivaraj} \sur{Gowda}}\email{drshivaraj@yahoo.com}
+
+\affil*[1]{\orgdiv{MBBS Programme}, \orgname{Malabar Medical College Hospital and Research Centre}, \orgaddress{\city{Kozhikode}, \state{Kerala}, \country{India}}}
+\affil[2]{\orgdiv{Department of Biochemistry}, \orgname{Malabar Medical College Hospital and Research Centre}, \orgaddress{\city{Kozhikode}, \state{Kerala}, \country{India}}}
+
+\abstract{\textbf{Background:} Molecular foundation models may encode transferable chemical information, but incremental value must be tested against strong conventional representations under leakage-resistant validation. We evaluated whether one prospectively frozen 768-dimensional, final-layer, all-attended-token mean-pooled MAMMAL representation improved drug-level drug-induced liver injury (DILI) concern discrimination beyond physicochemical descriptors and a chirality-aware Morgan fingerprint. \textbf{Methods:} Of 1,336 DILIrank 2.0 records, 809 non-ambiguous, structurally eligible drugs were retained. The primary development population comprised 675 original-list drugs (471 concern-positive; 204 vNo) in 460 chemical groups; 134 drugs added in DILIrank 2.0 were reserved for exploratory release-era transport. Four L2-regularised logistic-regression models were evaluated with five repeats of nested five-fold scaffold-grouped cross-validation. The primary estimand was mean paired AUROC(Model D minus Model B); uncertainty used 2,000 complete-group bootstrap resamples. \textbf{Results:} Model B (descriptors plus Morgan) achieved mean AUROC 0.763, whereas Model D (Model B plus the frozen mean-pooled representation) achieved 0.682. The paired \deltaauc{} was $-0.080$ (95\% CI $-0.114$ to $-0.042$), and all five repeat-level differences were negative. Average precision, Brier score, calibration slope and balanced accuracy also descriptively favoured Model B. Three completed pre-specified robustness analyses remained negative. Release-era transport was inconclusive (\deltaauc{} $-0.029$, 95\% CI $-0.109$ to $0.047$). \textbf{Conclusions:} Under the locked checkpoint, prompt, mean-pooling rule, cohort, comparator, learner and validation procedure, adding this frozen mean-pooled MAMMAL representation reduced discrimination and worsened several supporting performance measures. The experiment did not test MAMMAL's published task-specific fine-tuning regime and does not generalise to other MAMMAL uses, other foundation-model representations or patient-level DILI risk. \textbf{Scientific Contribution:} This study provides a prospectively controlled, paired negative benchmark showing that one high-dimensional frozen mean-pooled molecular foundation-model representation can reduce performance relative to a strong conventional chemical baseline. It demonstrates why incremental representation value should be estimated with common folds, scaffold-aware validation, calibration assessment and auditable negative-result reporting.}
+
+\keywords{drug-induced liver injury, molecular foundation model, MAMMAL, cheminformatics, molecular representation, scaffold split, negative result, reproducible machine learning}
+
+\maketitle
+
+\section{Introduction}\label{sec:introduction}
+
+Drug-induced liver injury (DILI) is a clinically important and mechanistically heterogeneous adverse drug reaction. Its occurrence reflects an interaction among intrinsic chemical properties, dose and exposure, metabolism, immune and genetic susceptibility, comorbidity and concomitant treatment \cite{fontana2023,chen2015}. Consequently, a drug-level molecular structure is informative but incomplete: it can support screening and prioritisation, but it cannot by itself estimate an individual patient's probability of injury or establish causality.
+
+\dilirank{} provides a curated drug-level reference resource that classifies drugs by DILI concern using US Food and Drug Administration labelling and literature review \cite{olubamiwa2025,fda2026}. The updated resource contains 1,336 records, including 217 vMost-DILI-concern, 351 vLess-DILI-concern, 414 vNo-DILI-concern and 354 Ambiguous entries. It is therefore useful for comparative computational benchmarks, provided its evidentiary categories are not misrepresented as patient outcomes or error-free biological ground truth. Earlier DILIrank modelling studies have shown that molecular descriptors and fingerprints can support discrimination \cite{ancuceanu2020}; however, random molecular splits can reward analogue memorisation and overstate generalisation \cite{wallach2018}. Chemically grouped evaluation is especially important when testing whether a new representation adds information beyond established structure encodings.
+
+Circular fingerprints remain a strong and transparent baseline for molecular property prediction \cite{rogers2010}. In parallel, pretrained molecular and multimodal models promise representations that may transfer across biomedical tasks. MAMMAL (Molecular Aligned Multi-Modal Architecture and Language) was pretrained across small molecules and other biomedical modalities and released with a public approximately 458-million-parameter checkpoint \cite{shoshan2026}. Its published task benchmarks centre on endpoint-specific fine-tuning; they do not establish an endorsed universal final-layer mean-pooling recipe. Frozen representations remain attractive when labelled downstream datasets are modest, but pretraining scale is not evidence of endpoint-specific incremental value. Learned representations can succeed or fail depending on pretraining objectives, molecular syntax, checkpoint, layer, pooling rule, target data, comparator, learner and validation design \cite{wu2018,yang2019,mayr2018}. A 2026 systematic survey and benchmark identifies data curation, stereochemistry, transparent splitting and reproducibility as continuing limitations in foundation-era molecular property prediction \cite{li2026}. A separate preprint compared 28 representations across 25 classification datasets. CheMeleon ranked above the ECFP count fingerprint in that benchmark, but the authors found no clear advantage for either on external scaffold-based evaluations \cite{praski2026}.
+
+Recent DILI literature likewise cautions against equating structure-only discrimination with clinical prediction. A 2026 perspective describes continuing label-quality, imbalance, causality, exposure and host-context limitations, and argues that useful DILI models will require standardised evidence and carefully selected complementary information rather than indiscriminate modality expansion \cite{evangelista2026}. Modern molecular out-of-distribution work also treats novelty as deployment- and representation-dependent rather than as a property conferred by one splitter \cite{tossou2024}. Similarity-aware splitting can reduce leakage for a stated OOD target, but can be overly pessimistic when that target does not match intended use \cite{joeres2025}; a 2025 multi-split benchmark found that ordinary Bemis--Murcko scaffold splits were among its least challenging OOD constructions \cite{fooladi2025}. These findings motivate reporting the chemical separation actually achieved, not merely naming the split.
+
+The scientifically relevant question is thus not whether MAMMAL contains molecular information in isolation, but whether one precisely specified frozen mean-pooled representation improves prediction after a strong conventional chemical representation is already available. We prospectively defined \modelB{} as physicochemical descriptors plus a 2,048-bit chirality-aware radius-2 Morgan fingerprint and \modelD{} as the identical predictor block plus that 768-dimensional MAMMAL representation. Both models used the same eligible drugs, chemical groups, folds, preprocessing, learner and tuning opportunities.
+
+\subsection{Objective and hypothesis}
+
+The primary objective was to estimate the incremental discrimination attributable to the frozen mean-pooled representation. For the paired estimand $\Delta=\mathrm{AUROC}_D-\mathrm{AUROC}_B$, the protocol stated the directional superiority hypothesis $H_0:\Delta\leq0$ versus $H_1:\Delta>0$. A two-sided 95\% confidence interval, rather than a stand-alone p-value, was specified for estimation. The scientific expectation was therefore that Model D would rank DILI-concern drugs better than Model B under identical evaluation conditions.
+
+Separately, $+0.03$ AUROC was retained as a protocol-defined operational benchmark for a practically material gain, not as a validated clinical threshold or an equivalence margin. The pre-specified interpretation depended on the confidence interval's position relative to zero and $+0.03$: an interval wholly above $+0.03$ would support a material improvement; an interval crossing zero would be inconclusive about superiority; and an interval wholly below zero would support worse performance. The observed result fell in the last region. This manuscript reports that negative finding without post hoc model shopping, examines supporting metrics and pre-specified robustness analyses, and identifies what the result does---and does not---imply for molecular foundation-model evaluation.
+
+\section{Methods}\label{sec:methods}
+
+\subsection{Study design and prospective controls}
+
+This was a drug-level comparative prediction benchmark using public records and molecular structures. The protocol, representation contrast, learner, tuning grid, outer and inner validation design, primary estimand, uncertainty procedure, practical benchmark, robustness analyses and interpretation rules were locked before model-performance inspection. Three controlled amendments addressed (i) checkpoint-native prompt and tokenizer compatibility, (ii) separation of original-list development drugs from drugs added in DILIrank 2.0, and (iii) cross-platform path serialisation in embedding manifests. Each amendment was documented as outcome-blind and hash-bound before downstream execution. Five gates covered the protocol lock, label-blind embedding pilot, feature/fold lock, prediction lock and final result validation.
+
+Figure~\ref{fig:studyflow} summarises the study spine. The unit of analysis was a drug record resolved to one standardised parent structure. The target was drug-level DILI concern, not a participant-level diagnostic or prognostic outcome.
+
+\begin{figure*}[t]
+\centering
+\resizebox{0.99\textwidth}{!}{%
+\begin{tikzpicture}[
+  box/.style={rounded corners=2pt, draw=navy, thick, fill=pale, align=center, minimum height=10mm, text width=2.65cm, font=\scriptsize},
+  gate/.style={rounded corners=2pt, draw=teal, thick, fill=teal!9, align=center, minimum height=10mm, text width=2.65cm, font=\scriptsize},
+  rowlabel/.style={font=\small\bfseries, text=navy, anchor=east},
+  arrow/.style={-{Stealth[length=2.5mm]}, thick, draw=navy}
+]
+\node[rowlabel] at (-0.1,4.4) {1. Cohort};
+\node[box] (source) at (1.8,4.4) {DILIrank 2.0\\\textbf{1,336 records}};
+\node[box] (labels) at (5.0,4.4) {Ambiguous removed\\\textbf{982 considered}};
+\node[box] (curate) at (8.2,4.4) {Identity and structure rules\\\textbf{809 eligible}\\173 excluded};
+\node[box] (split) at (11.4,4.4) {Release-era separation\\\textbf{675 development}\\134 update-era};
+\draw[arrow] (source.east)--(labels.west);
+\draw[arrow] (labels.east)--(curate.west);
+\draw[arrow] (curate.east)--(split.west);
+
+\node[rowlabel] at (-0.1,2.4) {2. Representation};
+\node[gate] (contract) at (1.8,2.4) {Checkpoint, prompt, layer and pooling frozen};
+\node[gate] (pilot) at (5.0,2.4) {Outcome-blind pilot\\\textbf{20/20 repeatable}\\768 dimensions};
+\node[gate] (features) at (8.2,2.4) {Full extraction\\\textbf{809/809 embeddings}\\finite, unit-normalised};
+\node[gate] (lock) at (11.4,2.4) {Feature and fold lock\\hash-bound matrices\\no label updates};
+\draw[arrow] (contract.east)--(pilot.west);
+\draw[arrow] (pilot.east)--(features.west);
+\draw[arrow] (features.east)--(lock.west);
+
+\node[rowlabel] at (-0.1,0.4) {3. Evaluation};
+\node[box] (cv) at (1.8,0.4) {Nested grouped CV\\5 repeats $\times$ 5 outer\\$\times$ 5 inner folds};
+\node[box] (primary) at (5.0,0.4) {Paired out-of-fold effect\\$\mathrm{AUROC}_D-\mathrm{AUROC}_B$};
+\node[box] (bootstrap) at (8.2,0.4) {Uncertainty\\2,000 complete-group\\bootstrap resamples};
+\node[box] (checks) at (11.4,0.4) {Pre-specified checks\\three robustness analyses\\release-era transport};
+\draw[arrow] (cv.east)--(primary.west);
+\draw[arrow] (primary.east)--(bootstrap.west);
+\draw[arrow] (bootstrap.east)--(checks.west);
+
+\node[draw=red, rounded corners, fill=red!6, thick, align=center, font=\scriptsize, text width=13.4cm] at (6.6,-1.15) {Scope boundary: curated drug-level DILI concern benchmark only; no patient-risk estimation, causal attribution, prescribing recommendation or clinical validation.};
+\end{tikzpicture}
+}%
+\caption{Study flow and analysis governance. The three aligned rows separate cohort construction, representation locking and evaluation, eliminating ambiguity about when outcome labels could influence a step. Counts and gates are transcribed from locked artifacts. The 134-drug update population was held out by DILIrank release era, but was not an external or chemically scaffold-novel validation cohort.}\label{fig:studyflow}
+\end{figure*}
+
+\subsection{Data source, outcome and analysis populations}
+
+The complete \dilirank{} list was acquired from the FDA source and pinned with a content manifest \cite{olubamiwa2025,fda2026}. vMost and vLess categories were coded as concern-positive and vNo as concern-negative. Ambiguous records were excluded before structure eligibility assessment. Of 982 non-ambiguous records, 809 were structurally eligible: 198 vMost, 317 vLess and 294 vNo. Exclusions comprised 92 biologics or macromolecules, 39 polymers or unresolved inorganic entities, 36 unresolved identities, four mixtures or combinations and two duplicate parents.
+
+To preserve a release-era source-version boundary, the 675 eligible drugs from the original DILIrank list formed the primary development population (471 events and 204 non-events). The 134 eligible drugs added in \dilirank{} were not used in development grouping, preprocessing, tuning, threshold selection or model fitting. They formed an exploratory one-time release-era transport population (44 events and 90 non-events). This population is not described as external, prospective or scaffold-novel: 17 ring-scaffold identifiers were shared between the populations, covering 23 of the 134 update drugs.
+
+\subsection{Chemical identity resolution and structure standardisation}
+
+Names and identifiers were mapped to PubChem candidates \cite{kim2023}. Deterministic rules selected an active moiety, removed counterions where appropriate, preserved supported stereochemistry, rejected unresolved or unsupported entities, and resolved exact duplicate parents before grouping. The curation audit retained the source query, candidates, selected identifier and structure, warnings and exclusion reason.
+
+The earlier review packet exposed outcome categories and therefore could not establish blinded adjudication. A replacement packet now contains all 982 unique rows (809 provisionally eligible; 173 provisionally excluded), removes outcome, severity, label-section and release fields, prioritises every nontrivial mapping/exclusion, and is hash-manifested. It remains \emph{awaiting-qualified-independent-review}: completed human molecular-curation review will be claimed only after a qualified independent curator returns 982/982 label-free decisions with zero missing or duplicate rows and signs qualification, independence and outcome/model-result blinding attestations. Potential identity error remains a limitation until that external review is complete; any material correction will trigger a versioned full-pipeline rerun while retaining the original analysis as provenance.
+
+\subsection{Predictor representations}
+
+Four prospectively defined representations were compared (Fig.~\ref{fig:models}). Model A contained nine RDKit physicochemical descriptors: molecular weight, calculated logP, topological polar surface area, hydrogen-bond donors, hydrogen-bond acceptors, rotatable bonds, ring count, formal charge and fraction $sp^3$ carbon. Model B added a 2,048-bit radius-2 Morgan fingerprint with chirality \cite{rogers2010}. Model C contained only the frozen mean-pooled MAMMAL representation. Model D combined every Model B predictor with the same representation used in Model C.
+
+\begin{figure*}[t]
+\centering
+\resizebox{0.93\textwidth}{!}{%
+\begin{tikzpicture}[
+  block/.style={rounded corners, draw=navy, thick, align=center, minimum height=12mm, text width=3.1cm, fill=pale, font=\small},
+  model/.style={rounded corners, draw=ink, very thick, align=center, minimum height=13mm, text width=2.8cm, fill=white, font=\small},
+  arrow/.style={-{Stealth[length=2.4mm]}, thick}
+]
+\node[block] (smiles) at (0,0) {Standardised parent\\SMILES};
+\node[block] (conv) at (4.0,1.5) {\textbf{Conventional block}\\9 descriptors + Morgan\\2,057 predictors};
+\node[block,fill=gold!18] (mam) at (4.0,-1.5) {\textbf{Frozen mean-pooled MAMMAL}\\768-dimensional\\L2-normalised};
+\node[circle,draw=teal,very thick,fill=teal!10,minimum size=8mm] (plus) at (6.5,-1.5) {$+$};
+\node[model] (b) at (8.6,1.5) {\textbf{Model B}\\conventional block only\\L2 logistic regression};
+\node[model,fill=gold!10] (d) at (8.6,-1.5) {\textbf{Model D}\\conventional + MAMMAL\\same learner and folds};
+\node[draw=teal, rounded corners, thick, fill=teal!8, align=center, text width=3.7cm, minimum height=22mm] (paired) at (12.5,0) {\textbf{Paired evaluation}\\same drugs, groups, outer folds, preprocessing, tuning grid and threshold rule\\only the added block differs};
+
+\draw[arrow] (smiles.north east)--(conv.west);
+\draw[arrow] (smiles.south east)--(mam.west);
+\draw[arrow] (conv.east)--(b.west);
+\draw[arrow] (mam.east)--(plus.west);
+\draw[arrow] (conv.east)--(6.5,1.5)--(plus.north);
+\draw[arrow] (plus.east)--(d.west);
+\draw[arrow] (b.east)--(paired.north west);
+\draw[arrow] (d.east)--(paired.south west);
+
+\node[draw=ink!55,rounded corners,fill=white,align=center,font=\scriptsize,text width=7.0cm] at (6.3,-3.15) {Descriptive controls used the same learner and folds: Model A = descriptors only; Model C = MAMMAL only.};
+\end{tikzpicture}
+}%
+\caption{Incremental representation contrast. Models A and C were descriptive representation controls. Only the paired Model D-minus-Model B comparison answered whether this frozen mean-pooled MAMMAL representation added value beyond conventional chemical information.}\label{fig:models}
+\end{figure*}
+
+\subsection{Frozen mean-pooled MAMMAL representation contract}
+
+The public checkpoint \texttt{ibm-research/biomed.omics.bl.sm.ma-ted-458m} was pinned to revision \texttt{6d319d8d...} together with tokenizer and model-file hashes \cite{shoshan2026}. Each canonical/isomeric SMILES was wrapped in the checkpoint-native small-molecule control syntax. The final encoder \texttt{last\_hidden\_state} was pooled by an attention-mask-aware mean over all non-padding prompt tokens, including special tokens when the attention mask equalled one, and then L2-normalised. This frozen feature-extraction contract is an investigator-defined representation probe; it is not MAMMAL's published endpoint-specific fine-tuning regime. The maximum sequence length was 2,100 tokens; unknown-token, overlength, non-finite, dimension-mismatch and runtime failures were pre-specified. Extraction used float32 on CPU with batch size eight. MAMMAL weights were never updated with DILI labels.
+
+An outcome-blind 20-structure pilot required at least 18 repeatable finite vectors. All 20 succeeded across separate processes and reversed batch order; vectors were 768-dimensional, finite and unit-normalised within the locked tolerance. Full extraction succeeded for 809 of 809 eligible drugs. A 41-drug independently selected verification sample was repeated in a distinct process; the maximum absolute difference was $4.47\times10^{-8}$.
+
+\subsection{Chemical grouping and nested validation}
+
+Ring-containing molecules were grouped by canonical Bemis--Murcko scaffold \cite{bemis1996}. Empty-scaffold acyclic molecules were clustered with Butina clustering over radius-2 Morgan Tanimoto distance using a locked 0.50 similarity threshold \cite{butina1999}. The development population contained 460 groups (379 singletons; largest group 69 drugs). Update groups were constructed separately; local acyclic cluster labels were not compared across populations.
+
+Five outer folds were repeated with seeds 120812--120816. Within each outer training partition, a five-fold group-aware inner procedure selected the inverse L2 regularisation strength $C$ from $\{10^{-4},10^{-3},10^{-2},10^{-1},1,10,100\}$ by mean inner AUROC, with deterministic ties favouring stronger regularisation. Descriptor median imputation (if needed), descriptor scaling and embedding scaling were fitted only on training data. Morgan bits remained binary. All models used L2-regularised logistic regression with the liblinear solver, unweighted likelihood, intercept, tolerance $10^{-4}$ and at most 5,000 iterations. No synthetic oversampling or outcome-guided dimension reduction was used. The implementation used Python 3.12.13, RDKit 2026.3.5 for conventional feature execution, NumPy 2.5.2, pandas 2.3.3, SciPy 1.18.0 and scikit-learn 1.9.0 \cite{pedregosa2011,rdkit2026}.
+
+Every drug received exactly one out-of-fold probability per model in each repeat. The primary comparison therefore contained $675\times5\times2$ paired Model B/Model D prediction rows. Fold manifests were checked to ensure that no development chemical group crossed an outer train/test boundary. Regularisation tuning and threshold selection were checked against their outer-training provenance.
+
+\subsection{Estimands, metrics and uncertainty}
+
+For repeat $r$, the primary paired effect was
+\begin{equation}
+\Delta_r=\mathrm{AUROC}_{D,r}-\mathrm{AUROC}_{B,r},
+\end{equation}
+and the primary point estimate was $\bar{\Delta}=5^{-1}\sum_{r=1}^{5}\Delta_r$. A two-sided interval was obtained from 2,000 percentile bootstrap resamples of complete development chemical groups, preserving all drugs within each selected group and the pairing between models. The operational interpretation rule specified $+0.03$ AUROC as a protocol-defined material-gain benchmark. This value was not treated as a validated clinical threshold. No p-value, equivalence margin or post hoc superiority test was introduced.
+
+The locked interval quantifies sampling variation by resampling complete groups from frozen paired out-of-fold predictions; it does not repeat preprocessing, inner tuning or fitting. Correlation among fold errors can make conventional cross-validation uncertainty calculations undercover, and no universally unbiased estimator of K-fold cross-validation variance exists \cite{bengio2004,bates2024}. Model selection must also be treated as part of the fitted procedure when performance is evaluated \cite{cawley2010}. Accordingly, the locked bootstrap remains primary, while a result-blinded request asks a qualified biostatistician to select one more comprehensive, explicitly post-hoc dependence sensitivity before its implementation. No such expert response or sensitivity result is claimed in this manuscript.
+
+Supporting measures were average precision (AP; implemented with scikit-learn \texttt{average\_precision\_score}), Brier score, calibration intercept, calibration slope, sensitivity, specificity, precision and balanced accuracy \cite{saito2015,vancalster2019}. AP is the recall-increment-weighted sum of precision values implemented by that function; it is not the trapezoidal area under a linearly interpolated precision--recall curve. Although legacy result columns are named \texttt{pr\_auroc}, they contain AP and are labelled accordingly here. Thresholded measures used a Youden threshold selected within training data, never on the complete evaluation set. Repeat standard deviations and ranges describe variation across five repeated validations; they are not independent-sample confidence intervals.
+
+Before performance inspection, simulation on the final 460-group development vector examined interval width, endpoint stability and empirical coverage across 16 scenarios. The maximum mean interval width was 0.055 and the maximum endpoint movement from 100 to 2,000 resamples was 0.008. Minimum empirical coverage was 0.825 with only 40 simulations per scenario; thus the nominal 95\% coverage of the percentile procedure is not established precisely and the interval is interpreted cautiously.
+
+\subsection{Pre-specified robustness and release-era transport analyses}
+
+Three development robustness analyses were fixed before outcome modelling: vMost versus vNo only; an explicitly optimistic stratified-random split; and the same scaffold-grouped analysis with balanced class weights. None replaced the primary estimand. For release-era transport, each model was fitted once on the complete development population using the modal $C$ selected across the 25 outer development fits, with ties favouring the smaller $C$. The 134 added drugs were then evaluated once without recalibration. Complete update chemical groups were resampled for descriptive uncertainty. The planned dose/Rule-of-Two analysis was not executed because no locked, adequately sourced dose subset was available; it is not reported as a completed objective. Supplementary Table~S7 reconciles every other originally planned analysis or reporting item, including those not run and the descriptive sensitivity-prioritised-threshold fields.
+
+\subsection{Post-hoc chemical-separation and largest-group diagnostics}
+
+Two diagnostics were specified only after the primary result was known and are labelled post hoc throughout. First, an outcome-free diagnostic calculated, for every drug in every development outer split, the maximum Tanimoto similarity between its locked radius-2, 2,048-bit Morgan fingerprint and fingerprints in that split's training set. It used only drug IDs, chemical-group IDs, fold assignments and fingerprints. The same calculation compared each release-era drug with all development drugs. Cross-population equality was assessed only for canonical ring-scaffold identifiers because acyclic cluster IDs were population-local.
+
+Second, the entire largest development group was removed and Models B and D were fully refitted with the same five-repeat outer assignments, group-aware inner tuning, preprocessing, learner and grid on the remaining population. A separate calculation deleted that group only from the locked out-of-fold predictions without refitting. The full refit measures combined model-building and evaluation influence; the frozen-OOF deletion measures conditional evaluation-set contribution only. Each used a separately identified 2,000-resample complete-group sensitivity interval. Neither replaces the locked primary analysis or addresses the requested broader model-building/CV-dependence uncertainty sensitivity.
+
+\subsection{Audit, reproducibility and reporting}
+
+Prediction manifests recorded row counts, drug identifiers, model names, folds, tuning decisions, convergence warnings, configuration hashes, protocol hash, feature/fold-lock hash, implementation revision and input/output file hashes. A separate AI-assisted computational validation pass recalculated every model and repeat metric from frozen prediction rows and replayed all five 2,000-resample bootstrap arrays; the maximum absolute discrepancy was $3.33\times10^{-16}$. Twenty targeted statistics, leakage, protocol and reporting tests were additionally rerun for manuscript preparation and passed. This computational replay was not an independent human pharmacological adjudication; the authors remain responsible for the analysis and its interpretation. Reporting followed TRIPOD+AI where applicable, while recognising that this is drug-level classification rather than an individual clinical prediction model \cite{collins2024}.
+
+\subsection{Literature refresh and novelty scope}
+
+A structured refresh was completed on 14 August 2026 using DOI/Crossref metadata, publisher or PubMed/PMC records, arXiv for the identified preprint, and the Zenodo/GitHub release records for RDKit. It targeted DILI machine learning, molecular foundation-model benchmarks, scaffold and similarity-aware OOD evaluation, and cross-validation inference. The search was used to update context and limitations, not to claim exhaustive systematic-review coverage or study priority. Full source and claim checks are retained in the reproducibility archive.
+
+\section{Results}\label{sec:results}
+
+\subsection{Cohort and representation feasibility}
+
+Figure~\ref{fig:studyflow} presents study flow. Of 982 non-ambiguous records considered, 809 (82.4\%) were structurally eligible. The 675-drug development population had 69.8\% concern-positive records, whereas only 32.8\% of the 134 update-era records were concern-positive (Fig.~\ref{fig:dataoverview}A). The update population also had higher median molecular weight, logP, polar surface area, hydrogen-bond acceptor count, rotatable-bond count and ring count (Table~\ref{tab:cohort}), supporting its use as an informative but exploratory distribution-shift analysis.
+
+\begin{table*}[t]
+\caption{Development and update-era population characteristics}\label{tab:cohort}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+Population & Drugs & Events & Non-events & Groups & Median MW & Median logP & Median TPSA & Largest group\\
+\midrule
+Original-list development & 675 & 471 & 204 & 460 & 324.399 & 2.582 & 72.680 & 69\\
+Added-in-2.0 update & 134 & 44 & 90 & 125 & 431.094 & 3.456 & 89.740 & 5\\
+\bottomrule
+\end{tabular}}
+\parbox{\textwidth}{\footnotesize\textit{Note:} Events combine vMost and vLess; non-events are vNo. MW, molecular weight; TPSA, topological polar surface area. Groups were built independently in each population. The update population is era-held-out but not an external or scaffold-novel validation set.}
+\end{table*}
+
+All 809 eligible structures yielded a finite frozen mean-pooled MAMMAL vector under the locked contract. There were no missing representation blocks in any analysis population. Across primary development fits, no convergence warnings were recorded.
+
+\subsection{Primary model comparison}
+
+Mean AUROC was 0.763 for Model B and 0.682 for Model D (Table~\ref{tab:performance}; Fig.~\ref{fig:dataoverview}B). The paired \deltaauc{} was $-0.0804$ (95\% CI $-0.1142$ to $-0.0420$). The entire interval lay below zero and far below the protocol-defined $+0.03$ material-gain benchmark, supporting the pre-specified interpretation that the expanded model performed worse under the locked procedure. Every repeat-level difference was negative: $-0.0667$, $-0.0830$, $-0.0936$, $-0.0934$ and $-0.0653$ (Fig.~\ref{fig:primary}).
+
+\begin{table*}[t]
+\caption{Out-of-fold development performance across five repeated validations}\label{tab:performance}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrrrrrrrrr@{}}
+\toprule
+Model & AUROC & Repeat SD & AP & Brier & Sens. & Spec. & Precision & Bal. acc. & Cal. slope\\
+\midrule
+A: descriptors & 0.725 & 0.006 & 0.830 & 0.180 & 0.708 & 0.606 & 0.806 & 0.657 & 0.854\\
+B: descriptors + Morgan & \textbf{0.763} & 0.009 & \textbf{0.851} & \textbf{0.166} & \textbf{0.763} & \textbf{0.647} & \textbf{0.834} & \textbf{0.705} & \textbf{0.944}\\
+C: MAMMAL & 0.661 & 0.008 & 0.790 & 0.219 & 0.651 & 0.589 & 0.785 & 0.620 & 0.761\\
+D: B + MAMMAL & 0.682 & 0.015 & 0.802 & 0.196 & 0.685 & 0.594 & 0.796 & 0.639 & 0.589\\
+\bottomrule
+\end{tabular}}
+\parbox{\textwidth}{\footnotesize\textit{Note:} Values are arithmetic means over five complete out-of-fold prediction vectors. AP is average precision, computed by scikit-learn's \texttt{average\_precision\_score}; legacy machine-readable files call this field \texttt{pr\_auroc}. Repeat SD is descriptive, not a confidence interval. Thresholded metrics use training-derived Youden thresholds. Sens., sensitivity; Spec., specificity; Bal. acc., balanced accuracy; Cal., calibration.}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\begin{minipage}{0.46\textwidth}
+\centering
+\textbf{A. Cohort outcome composition}\par\smallskip
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.98\linewidth,height=6.0cm,
+  ybar stacked,bar width=17mm,
+  symbolic x coords={Development,Update-era},xtick=data,
+  ymin=0,ymax=720,ylabel={Number of drugs},
+  tick label style={font=\small},label style={font=\small},
+  legend style={at={(0.5,-0.20)},anchor=north,draw=none,legend columns=2,font=\small},
+  nodes near coords,every node near coord/.append style={font=\scriptsize},
+  enlarge x limits=0.28
+]
+\addplot[fill=blue!78,draw=blue] coordinates {(Development,471) (Update-era,44)};
+\addplot[fill=gold!82,draw=orange] coordinates {(Development,204) (Update-era,90)};
+\legend{Concern-positive,vNo}
+\end{axis}
+\end{tikzpicture}
+}%
+\end{minipage}\hfill
+\begin{minipage}{0.51\textwidth}
+\centering
+\textbf{B. Mean out-of-fold discrimination}\par\smallskip
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.98\linewidth,height=6.0cm,
+  xmin=0.50,xmax=0.80,
+  ymin=0.5,ymax=4.5,
+  xtick={0.50,0.60,0.70,0.80},
+  ytick={1,2,3,4},
+  yticklabels={D: B + MAMMAL,C: MAMMAL,B: descriptors + Morgan,A: descriptors},
+  xlabel={Mean AUROC across five repeats},
+  xmajorgrids=true,grid style={gray!18},
+  tick label style={font=\scriptsize},label style={font=\small}
+]
+\draw[dashed,ink!70] (axis cs:0.5,0.5)--(axis cs:0.5,4.5);
+\addplot[ink!55,thick] coordinates {(0.50,4) (0.725,4)};
+\addplot[blue,very thick] coordinates {(0.50,3) (0.763,3)};
+\addplot[ink!55,thick] coordinates {(0.50,2) (0.661,2)};
+\addplot[red,very thick] coordinates {(0.50,1) (0.682,1)};
+\addplot[only marks,mark=*,mark size=3pt,ink] coordinates {(0.725,4) (0.661,2)};
+\addplot[only marks,mark=*,mark size=3.4pt,blue] coordinates {(0.763,3)};
+\addplot[only marks,mark=diamond*,mark size=4pt,red] coordinates {(0.682,1)};
+\node[anchor=west,font=\scriptsize] at (axis cs:0.729,4) {0.725};
+\node[anchor=east,font=\scriptsize,text=blue] at (axis cs:0.758,3) {0.763};
+\node[anchor=west,font=\scriptsize] at (axis cs:0.665,2) {0.661};
+\node[anchor=west,font=\scriptsize,text=red] at (axis cs:0.686,1) {0.682};
+\end{axis}
+\end{tikzpicture}
+}%
+\end{minipage}
+\caption{Data overview. (A) The development and update-era populations differed in both size and outcome composition: 69.8\% versus 32.8\% concern-positive. (B) Mean out-of-fold AUROC for the four prospectively defined representation models. Model B was the strongest descriptive model; Model D was the pre-specified expanded comparator. Panel B shows means, not independent-sample uncertainty intervals.}\label{fig:dataoverview}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.88\textwidth,height=6.5cm,
+  xmin=-0.13,xmax=0.05,
+  ymin=0.4,ymax=6.0,
+  scaled x ticks=false,
+  xtick={-0.12,-0.08,-0.04,0,0.03},
+  xticklabels={$-0.12$,$-0.08$,$-0.04$,$0$,$+0.03$},
+  xlabel={Paired change in AUROC (Model D $-$ Model B)},
+  ytick={1,2,3,4,5},
+  yticklabels={Repeat 5,Repeat 4,Repeat 3,Repeat 2,Repeat 1},
+  xmajorgrids=true,
+  grid style={gray!18},
+  axis line style={ink},
+  tick label style={font=\small},
+  label style={font=\small},
+  legend style={at={(0.5,1.04)},anchor=south,draw=none,legend columns=-1,font=\small}
+]
+\addplot[only marks,mark=*,mark size=2.8pt,blue] coordinates {(-0.065307,1) (-0.093439,2) (-0.093626,3) (-0.082979,4) (-0.066723,5)};
+\addplot[red,very thick] coordinates {(-0.114218,5.62) (-0.041997,5.62)};
+\addplot[only marks,mark=diamond*,mark size=4pt,red] coordinates {(-0.080415,5.62)};
+\draw[dashed,very thick,ink] (axis cs:0,0.4)--(axis cs:0,6.0);
+\draw[dashed,very thick,teal] (axis cs:0.03,0.4)--(axis cs:0.03,6.0);
+\node[anchor=north west,font=\small,text=red] at (axis cs:-0.113,5.55) {Mean and 95\% group-bootstrap CI};
+\node[anchor=north east,font=\scriptsize] at (axis cs:0,5.95) {no change};
+\node[anchor=north east,font=\scriptsize,text=teal] at (axis cs:0.049,5.95) {benchmark};
+\end{axis}
+\end{tikzpicture}
+\caption{Primary paired effect and repeat stability. Each circle is one complete out-of-fold repeat-level AUROC difference. The diamond and horizontal line show the mean paired difference and the 95\% percentile interval from 2,000 complete-group bootstrap resamples. Repeats are dependent resamples of the same development drugs and are not five independent studies.}\label{fig:primary}
+\end{figure*}
+
+\subsection{Supporting performance measures and important errors}
+
+Supporting measures were directionally consistent with the primary result. Compared with Model B, Model D had lower average precision (0.802 versus 0.851), higher Brier score (0.196 versus 0.166), lower balanced accuracy (0.639 versus 0.705) and a calibration slope farther below one (0.589 versus 0.944). Its calibration intercept was also farther from zero (0.391 versus $-0.027$). Model D's AUROC repeat SD was 0.015 compared with 0.009 for Model B. These findings are compatible with weaker and less stable generalisation from the expanded representation, but they do not identify a causal mechanism.
+
+The important-false-negative audit contained 277 model--drug rows representing 113 unique vMost drugs that fell below the training-derived Youden threshold for at least one audited model/repeat definition. Repeated rows do not represent 277 distinct drugs. The audit was descriptive and did not trigger exclusion, threshold revision or model selection.
+
+\subsection{Robustness and release-era transport}
+
+All three pre-specified development checks retained negative paired effects (Fig.~\ref{fig:forest}). Restricting the outcome contrast to vMost versus vNo gave \deltaauc{} $-0.0758$ (95\% CI $-0.1180$ to $-0.0402$). The optimistic stratified-random split gave $-0.0658$ ($-0.0937$ to $-0.0358$), and balanced class weighting gave $-0.0778$ ($-0.1114$ to $-0.0392$).
+
+In 134 update-era drugs, Model B AUROC was 0.659 and Model D AUROC was 0.629, for a paired change of $-0.0293$ (95\% CI $-0.1093$ to $0.0467$). The interval crossed zero; this smaller, distribution-shifted transport analysis was inconclusive and did not replace the primary result.
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.83\textwidth,height=6.6cm,
+  xmin=-0.14,xmax=0.06,
+  ymin=0.4,ymax=5.6,
+  scaled x ticks=false,
+  xtick={-0.14,-0.10,-0.06,-0.02,0,0.03,0.06},
+  xticklabels={$-0.14$,$-0.10$,$-0.06$,$-0.02$,$0$,$+0.03$,$+0.06$},
+  xlabel={Paired change in AUROC (Model D $-$ Model B)},
+  ytick={1,2,3,4,5},
+  yticklabels={Release-era transport,Balanced learner,Stratified random,vMost vs vNo,Primary scaffold-grouped},
+  xmajorgrids=true,grid style={gray!18},
+  tick label style={font=\small},label style={font=\small}
+]
+\addplot[ink,very thick] coordinates {(-0.109267,1) (0.046679,1)};
+\addplot[only marks,mark=*,mark size=3pt,orange] coordinates {(-0.029293,1)};
+\addplot[ink,very thick] coordinates {(-0.111359,2) (-0.039209,2)};
+\addplot[only marks,mark=*,mark size=3pt,blue] coordinates {(-0.077817,2)};
+\addplot[ink,very thick] coordinates {(-0.093696,3) (-0.035776,3)};
+\addplot[only marks,mark=*,mark size=3pt,blue] coordinates {(-0.065757,3)};
+\addplot[ink,very thick] coordinates {(-0.118038,4) (-0.040158,4)};
+\addplot[only marks,mark=*,mark size=3pt,blue] coordinates {(-0.075760,4)};
+\addplot[red,very thick] coordinates {(-0.114218,5) (-0.041997,5)};
+\addplot[only marks,mark=diamond*,mark size=4pt,red] coordinates {(-0.080415,5)};
+\draw[dashed,very thick,ink] (axis cs:0,0.4)--(axis cs:0,5.6);
+\draw[dashed,very thick,teal] (axis cs:0.03,0.4)--(axis cs:0.03,5.6);
+\end{axis}
+\end{tikzpicture}
+\caption{Forest plot of the primary, robustness and release-era transport effects. Development intervals are complete-group percentile bootstrap intervals. The stratified-random analysis is an optimistic robustness check. Release-era transport is exploratory, era-held-out and not external or scaffold-novel.}\label{fig:forest}
+\end{figure*}
+
+\subsection{Post-hoc separation and largest-group influence}
+
+Across 3,375 development drug--repeat queries, nearest-training Tanimoto similarity had mean 0.370, median 0.333, 90th percentile 0.568 and 95th percentile 0.630. Similarity was at least 0.50 for 20.8\% and at least 0.70 for 2.2\% of rows. No chemical-group identifier crossed any of the 25 outer train/test boundaries. Six query--repeat rows, arising from two unique drugs, nevertheless had Tanimoto 1.0 to a training drug in a different group, demonstrating an exact collision under the locked bit fingerprint rather than perfect chemical isolation. Among release-era drugs, mean and median nearest-development similarities were 0.312 and 0.262; 23/134 shared a canonical ring-scaffold identifier with development. Local acyclic cluster IDs were not compared across populations.
+
+The largest group was the 69-drug benzene scaffold (40 concern-positive; 29 vNo). Its exclusion left 606 drugs (431 positive; 175 vNo) in 459 groups. Full nested-CV refitting gave \deltaauc{} $-0.0839$ (95\% post-hoc complete-group interval $-0.1240$ to $-0.0464$), a shift of $-0.0035$ from the locked primary estimate. Frozen-OOF conditional deletion without refitting gave $-0.0771$ ($-0.1172$ to $-0.0379$), a shift of $+0.0034$. Thus the negative contrast was not driven by the largest group, while the two calculations retain their distinct model-building and evaluation-only interpretations.
+
+\section{Discussion}\label{sec:discussion}
+
+\subsection{Principal finding}
+
+Contrary to our hypothesis, adding the prospectively frozen mean-pooled MAMMAL representation to conventional descriptors and a Morgan fingerprint reduced drug-level DILI concern discrimination by approximately 0.08 AUROC. The entire group-bootstrap interval lay below zero, all five repeat-level differences were negative, and three completed pre-specified robustness analyses agreed in direction. Model D also showed lower average precision, worse probability error, a more attenuated calibration slope and lower thresholded balanced accuracy than Model B. Under this exact benchmark, the simpler conventional representation was the more defensible choice.
+
+The post-hoc 606-drug full refit after excluding the unusually large 69-drug group changed the paired estimate by only $-0.0035$ and retained a wholly negative sensitivity interval. This reduces concern that the headline contrast was an artefact of that one group's leverage, but it does not convert a post-hoc check into prospective confirmation.
+
+The value of this result is not that a foundation model ``failed'' in general. It is that a strong incremental comparison rejected an intuitively appealing expansion without changing the question after outcome inspection. Descriptively, Model C showed AUROC 0.661, suggesting some ranking signal; however, no uncertainty comparison against 0.5 was specified for this control model. Its addition to Model B did not complement the conventional feature block. The paired design isolates this lack of incremental value more directly than comparing independently tuned systems on different splits.
+
+\subsection{Why a negative benchmark matters}
+
+Foundation-model evaluations are vulnerable to weak baselines, random-split analogue leakage, endpoint-guided choice among checkpoints or pooling rules, and selective reporting of favourable datasets. A representation can look useful in isolation while failing to add information to a well-engineered conventional baseline. The present study addresses these risks through a label-blind extraction pilot, a single frozen contract, identical paired folds, inner-fold-only preprocessing and tuning, group-aware uncertainty, retained robustness analyses and hash-bound predictions.
+
+Negative results are especially informative when the comparator is strong and the uncertainty excludes both zero and the pre-defined improvement region. Here, the primary interval did not merely fail to establish a $+0.03$ improvement; it was wholly negative. This argues against paying the computational, storage, provenance and maintenance cost of this representation recipe for this task. It does not argue against all learned molecular representations or multimodal foundation models.
+
+\subsection{Potential explanations are hypotheses, not mechanisms}
+
+Several explanations are plausible but not identified by this benchmark. First, the pretraining objectives and cross-modal alignment that make MAMMAL broadly useful may not preserve the local substructural signals most relevant to curated DILI concern as efficiently as a radius-2 fingerprint. Second, attention-mask-aware mean pooling over all prompt tokens may compress token-level information in a manner poorly aligned to this endpoint. Third, adding 768 correlated continuous features to 2,057 conventional predictors in 675 drugs may increase estimation variance despite L2 regularisation. Fourth, DILI concern depends on exposure and host context that no structure-only embedding can recover. Finally, unknown overlap between DILIrank molecules and MAMMAL pretraining data could influence either representation behaviour or apparent transferability.
+
+None of these accounts was experimentally separated. The lower calibration slope, higher Brier score and larger repeat SD of Model D are compatible with redundancy or instability, but do not prove overfitting, noise injection or a molecular mechanism. Confirming an explanation would require new, prospectively specified comparisons of layers, pooling rules, prompts, regularisation and data regimes across multiple endpoints.
+
+\subsection{Transportability and practical meaning}
+
+The release-era analysis did not reproduce a precise negative effect: its point estimate remained negative, but its interval included zero and modest positive values. This may reflect smaller sample size, reversed class balance, chemical distribution shift or shared scaffold familiarity. Because 23 update drugs shared one of 17 ring-scaffold identifiers with development, the analysis is not a chemically novel external validation. It is best understood as a one-time release-era source-version transport probe. The primary conclusion therefore rests on internal repeated scaffold-grouped validation of original-list drugs.
+
+The endpoint also constrains practical interpretation. DILIrank concern categories summarise regulatory and literature evidence at drug level. They do not measure dose-specific incidence, severity, latency or individual susceptibility. Even Model B's stronger discrimination and near-unit calibration slope within the development benchmark do not establish clinical utility, prescribing thresholds or patient benefit. The study supports representation selection for research benchmarking only.
+
+\subsection{Strengths}
+
+Key strengths include a prospectively defined incremental estimand; an outcome-blind embedding feasibility gate; complete representation coverage; explicit amendment control; an identical paired learner and folds; scaffold-aware nested validation; training-only preprocessing, tuning and threshold selection; complete-group bootstrap resampling; separation of release-era drugs before development; multiple pre-specified robustness analyses; calibration and error reporting beyond AUROC; machine-readable result companions; and independent numerical replay of locked prediction and bootstrap artifacts. The negative conclusion is therefore less vulnerable to selective post hoc analysis than a conventional exploratory benchmark.
+
+\subsection{Limitations}
+
+This study has important limitations. First, DILIrank categories are curated concern labels, not patient outcomes, and label error or evidentiary heterogeneity may limit attainable performance. Second, molecular structure omits dose, exposure, metabolism, immunity, genetics, comorbidity and co-medication. The planned dose/Rule-of-Two analysis was not completed because a suitable locked dose dataset was unavailable. Third, conclusions apply to one public MAMMAL checkpoint, one prompt, one final-layer pooling rule, frozen weights, one conventional learner and one feature set. Fine-tuning or other embedding contracts could behave differently.
+
+Fourth, scaffold grouping reduces downstream analogue leakage but cannot prove that study molecules were absent from MAMMAL pretraining. The update analysis was not external or scaffold-novel. Fifth, deterministic curation was auditable, but row-level records still indicated pending independent review and outcome blinding of human curation was not demonstrated. Sixth, the largest development group contained 69 drugs, so group definitions influence effective sample size; its exclusion refit was reassuring but post hoc and cannot validate the grouping rule generally. Seventh, the bootstrap-planning simulation used only 40 runs per scenario and observed minimum empirical coverage of 0.825; the nominal coverage of the reported percentile interval is therefore imperfectly characterised. Eighth, the operational $+0.03$ benchmark was protocol-defined rather than clinically validated. Ninth, fairness across patient subgroups could not be assessed because the source contains no person-level attributes. Finally, the structured literature refresh through 14 August 2026 identified closely related DILI, molecular-foundation-model and OOD benchmark literature but was not a systematic review capable of establishing study priority; no first-study claim is made.
+
+\subsection{Future research}
+
+The next useful experiments should be confirmatory rather than an unrestricted search for a favourable MAMMAL result. Candidate representation recipes---for example molecule-token-only pooling, alternative fixed layers, a learned but training-fold-contained projection or parameter-efficient fine-tuning---should be selected on outcome-independent grounds, registered, and tested across multiple safety and physicochemical endpoints. A pre-registered control could add a 768-dimensional random vector of matched norm, generated independently of structures and outcomes with a fixed seed. Comparing both augmented models on the same drug-level folds would help distinguish a dimensionality effect from information specific to the frozen representation. Comparisons should retain conventional fingerprints, descriptor baselines and scaffold-aware splits, and should report calibration, uncertainty, computational cost and failure coverage.
+
+For DILI specifically, independent curated drug sets and explicit source-era evaluation are needed. Molecular representations should be combined prospectively with dose, exposure, metabolism and host-context variables where defensible. Before any clinical claim, patient-level cohorts would require explicit target-population definition, temporal and external validation, subgroup fairness analysis, decision consequences and assessment against laboratory, pharmacovigilance and clinical standards.
+
+\section{Conclusions}\label{sec:conclusion}
+
+In repeated nested scaffold-grouped evaluation of 675 original-list DILIrank drugs, adding one prospectively frozen 768-dimensional mean-pooled MAMMAL representation to physicochemical descriptors and a Morgan fingerprint changed AUROC by $-0.080$ (95\% CI $-0.114$ to $-0.042$). Supporting measures and pre-specified robustness analyses were concordant. The result supports preferring the simpler conventional representation under this locked procedure and illustrates why molecular foundation-model features require strong incremental, leakage-resistant evaluation rather than presumed benefit. It does not establish that other MAMMAL representations, MAMMAL's published task-specific fine-tuning regime, other foundation models or learned molecular features generally worsen DILI prediction, and it has no patient-level or clinical interpretation.
+
+\section*{List of abbreviations}
+
+\begin{description}[style=multiline,leftmargin=3.3cm]
+\item[AP] average precision
+\item[AUROC] area under the receiver operating characteristic curve
+\item[DILI] drug-induced liver injury
+\item[MAMMAL] Molecular Aligned Multi-Modal Architecture and Language
+\item[MW] molecular weight
+\item[TPSA] topological polar surface area
+\item[TRIPOD+AI] Transparent Reporting of a multivariable prediction model for Individual Prognosis Or Diagnosis plus Artificial Intelligence
+\end{description}
+
+\section*{Declarations}
+
+\subsection*{Ethics approval and consent to participate}
+
+The original study protocol received approval from the Institutional Ethics Committee of Malabar Medical College Hospital and Research Centre (approval no. MMCH\&RC/IEC/2026/Jul/KAA/62; dated 10 August 2026). PA-01, PA-02 and PA-03 were proposed on 13 August 2026, and the public change-control record reports project-owner-confirmed post-proposal IEC dispositions on that date. Because the signed institutional wording is restricted and is not present in the repository, the exact disposition term for each amendment must be transcribed from the signed record before submission; this draft does not infer whether the institution used ``approved'', ``notified'' or ``not required by determination''. This benchmark used public drug-level records and molecular structures and involved no human participants, identifiable personal data, intervention, specimen or animal; participant consent was therefore not applicable. Signed ethics records will remain in the private institutional file and will not be placed in the public reproducibility archive.
+
+\subsection*{Consent for publication}
+
+Not applicable to participant information. Both listed authors approved the manuscript, the authorship order and its submission for publication.
+
+\subsection*{Availability of data and materials}
+
+The versioned source repository is publicly available at \url{https://github.com/PranayJuneja/mammal-dili-research-atlas}. The exact manuscript release will be deposited in a DOI-minting archive before submission; its DOI will be added only after the archived release exists and the identifier resolves publicly. The archive will include permitted cohort identifiers and structures or deterministic reconstruction instructions, group/fold assignments, out-of-fold predictions, tuning records, bootstrap arrays, summary results, manifests and checksums sufficient to reproduce the reported conclusions. Source DILIrank/FDA and PubChem materials and MAMMAL model assets remain governed by their original terms and will be referenced rather than relicensed where redistribution is not permitted.
+
+\subsection*{Competing interests}
+
+The authors declare that they have no financial or non-financial competing interests.
+
+\subsection*{Funding}
+
+This research received no external grant funding. Pranay Juneja personally funded the computational resources and other direct research costs. No external funder had a role in the study design, data processing, analysis, interpretation, manuscript preparation or decision to submit.
+
+\subsection*{Authors' contributions}
+
+Pranay Juneja: Conceptualization, Data curation, Formal analysis, Investigation, Methodology, Project administration, Resources, Software, Validation, Visualization, Writing--original draft, and Writing--review and editing. Shivaraj Gowda: Supervision and Writing--review and editing. Both authors reviewed and approved the final manuscript.
+
+\subsection*{Acknowledgements}
+
+Generative AI assistance was used to organise and language-edit a manuscript draft, create LaTeX-native figures and support computational validation of locked artifacts. Numerical results were generated and replayed by versioned study code; the human authors remain responsible for verifying every claim, number, citation, declaration and interpretation.
+
+\subsection*{Authors' information}
+
+Pranay Juneja is a second-year MBBS student at Malabar Medical College Hospital and Research Centre, Kozhikode, Kerala, India, and is the first and corresponding author (ORCID: \href{https://orcid.org/0009-0006-1320-8283}{0009-0006-1320-8283}; email: \href{mailto:pj@pranayjuneja.com}{pj@pranayjuneja.com}). Shivaraj Gowda is Head of the Department of Biochemistry at Malabar Medical College Hospital and Research Centre, Kozhikode, Kerala, India (ORCID: \href{https://orcid.org/0000-0003-0383-2921}{0000-0003-0383-2921}; email: \href{mailto:drshivaraj@yahoo.com}{drshivaraj@yahoo.com}).
+
+\section*{Scope statement}
+
+This study evaluates drug-level prediction of curated DILI concern within DILIrank 2.0. It does not estimate an individual patient's probability of liver injury, establish drug-specific causality, recommend prescribing decisions, or replace laboratory, clinical, pharmacovigilance or regulatory assessment.
+
+\bibliography{references}
+
+\end{document}

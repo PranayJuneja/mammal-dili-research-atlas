@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { outcomes } from "@/data/research";
+import { selectTabWithKeyboard } from "./tab-keyboard";
 
 export function OutcomeExplorer() {
   const [selected, setSelected] = useState(outcomes[0].id);
@@ -10,21 +11,24 @@ export function OutcomeExplorer() {
 
   return (
     <div className="outcome-explorer">
-      <div className="outcome-tabs" role="tablist" aria-label="Possible result interpretations">
+      <div className="outcome-tabs" role="tablist" aria-label="Possible result interpretations" onKeyDown={selectTabWithKeyboard}>
         {outcomes.map((item) => (
           <button
             key={item.id}
             type="button"
             role="tab"
+            id={`outcome-tab-${item.id}`}
+            aria-controls="outcome-panel"
             aria-selected={item.id === outcome.id}
+            tabIndex={item.id === outcome.id ? 0 : -1}
             onClick={() => setSelected(item.id)}
           >
             {item.label}
           </button>
         ))}
       </div>
-      <div className="outcome-panel" role="tabpanel">
-        <div className="interval-figure" aria-label={`Illustrative interval: ${outcome.range}`}>
+      <div className="outcome-panel" id="outcome-panel" role="tabpanel" aria-labelledby={`outcome-tab-${outcome.id}`} tabIndex={0}>
+        <div className="interval-figure" role="img" aria-label={`Illustrative example: ${outcome.range}`}>
           <div className="interval-scale">
             <span>− gain</span>
             <span>0</span>
@@ -42,7 +46,7 @@ export function OutcomeExplorer() {
                 <b style={{ left: "50%" }} />
               </span>
             ) : (
-              <span className="failure-mark" style={{ left: `${outcome.position}%` }}>gate failed</span>
+              <span className="failure-mark" style={{ left: `${outcome.position}%` }}>extraction failed</span>
             )}
           </div>
           <small>Illustrative logic—not observed study data</small>

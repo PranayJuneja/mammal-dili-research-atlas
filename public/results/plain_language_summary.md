@@ -20,6 +20,6 @@ In the untouched added-drug cohort, the corresponding exploratory difference was
 
 This is a drug-level research benchmark. It does not estimate one patient's chance of liver injury, prove causality for a medicine, or recommend prescribing. Dose, exposure, metabolism, genetics, illness, immune response, and co-medications are outside the primary structure-only model.
 
-## Why the result is credible
+## How the result was checked
 
-The checkpoint, tokenizer, prompt, pooling rule, molecule set, comparator, folds, learner, metric, practical benchmark, resampling method, and interpretation wording were frozen before performance was opened. Independent gates checked curation, extraction, feature/fold lineage, prediction coverage, and report regeneration.
+The checkpoint, tokenizer, prompt, pooling rule, molecule set, comparator, folds, learner, metric, practical benchmark, resampling method, and interpretation wording were frozen before performance was opened. Independent checks verified the technical pilot, frozen cohort and feature files, folds, and prediction coverage. The original results were independently recalculated from the frozen predictions. Outcome-blinded review of every structure has yet to be documented. The interval describes variation when chemical groups are resampled from the saved predictions. It does not include uncertainty from building new models.

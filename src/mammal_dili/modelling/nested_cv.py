@@ -17,7 +17,7 @@ from sklearn.model_selection import StratifiedGroupKFold, StratifiedKFold
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
-from mammal_dili.config import validate_config
+from mammal_dili.config import validate_config, validate_locked_analysis_config
 from mammal_dili.gates import FEATURE_PATHS, G3_PATH, require_feature_fold_lock
 from mammal_dili.io import sha256_file, write_json
 from mammal_dili.lock import require_protocol_lock
@@ -208,7 +208,7 @@ def run_nested_cv(
 ) -> pd.DataFrame:
     protocol_lock = require_protocol_lock()
     g3 = require_feature_fold_lock()
-    config = validate_config(config_path)
+    config = validate_locked_analysis_config(config_path)
     expected_hashes = g3["source_hashes"]
     actual_inputs = {
         "development_folds": sha256_file(folds_path),
@@ -376,10 +376,10 @@ def run_update_transport(
     config_path: str | Path,
     output_path: str | Path,
 ) -> pd.DataFrame:
-    """Fit once on the original-list development cohort and evaluate the untouched update cohort."""
+    """Fit once on the original-list development cohort and evaluate the untouched release-era cohort."""
     protocol_lock = require_protocol_lock()
     g3 = require_feature_fold_lock()
-    config = validate_config(config_path)
+    config = validate_locked_analysis_config(config_path)
     expected_hashes = g3["source_hashes"]
     actual_inputs = {
         "development_folds": sha256_file(development_folds_path),
@@ -512,7 +512,7 @@ def run_update_transport(
     write_json(
         target.with_suffix(".manifest.json"),
         {
-            "design": "single untouched update-cohort transport after original-list development",
+            "design": "single untouched release-era-cohort transport after original-list development",
             "development_drugs": len(development),
             "update_drugs": len(update),
             "prediction_rows": len(result),

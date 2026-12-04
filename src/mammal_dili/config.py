@@ -5,7 +5,9 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
-from mammal_dili.io import load_yaml, sha256_json
+from mammal_dili.io import load_yaml, sha256_file, sha256_json
+
+ANALYSIS_CONFIG_PATH = Path("configs/analysis.yaml")
 
 
 class StrictModel(BaseModel):
@@ -165,6 +167,13 @@ def validate_config(path: str | Path) -> dict:
     if model is None:
         raise ValueError(f"No registered schema for {target.name}")
     return model.model_validate(load_yaml(target)).model_dump(mode="json")
+
+
+def validate_locked_analysis_config(path: str | Path) -> dict:
+    """Ensure the supplied file matches the canonical input in the verified lock bundle."""
+    if sha256_file(path) != sha256_file(ANALYSIS_CONFIG_PATH):
+        raise RuntimeError("Analysis configuration differs from the locked configs/analysis.yaml")
+    return validate_config(path)
 
 
 def validate_config_bundle(directory: str | Path = "configs") -> tuple[dict[str, dict], str]:

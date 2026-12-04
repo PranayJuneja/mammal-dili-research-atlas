@@ -156,7 +156,7 @@ def build_analysis_groups_and_folds(
     write_json(
         update_target.with_suffix(".summary.json"),
         {
-            "purpose": "untouched update transport population; no development folds assigned",
+            "purpose": "untouched release-era transport population; no development folds assigned",
             "eligible_drugs": len(update),
             "groups": update["scaffold_id"].nunique(),
             "largest_group": int(update["scaffold_id"].value_counts().max()),

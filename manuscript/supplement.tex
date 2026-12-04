@@ -1,0 +1,213 @@
+\documentclass[pdflatex,sn-basic,a4paper]{sn-jnl}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{threeparttable}
+\usepackage{xcolor}
+\usepackage{amsmath}
+\usepackage{url}
+\usepackage{enumitem}
+\usepackage[section]{placeins}
+\geometry{paper=a4paper,top=17mm,bottom=18mm,left=18mm,right=18mm,headsep=4mm,footskip=9mm}
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\floatsep}{7pt plus 2pt minus 2pt}
+\setlength{\intextsep}{7pt plus 2pt minus 2pt}
+\setlength{\abovecaptionskip}{4pt}
+\setlength{\belowcaptionskip}{2pt}
+
+\renewcommand{\thetable}{S\arabic{table}}
+
+\begin{document}
+
+\title{Supporting information: Incremental value of a frozen mean-pooled MAMMAL representation for DILIrank 2.0}
+\author*[1]{\fnm{Pranay} \sur{Juneja}}\email{pj@pranayjuneja.com}
+\author[2]{\fnm{Shivaraj} \sur{Gowda}}
+\affil*[1]{\orgdiv{MBBS Programme}, \orgname{Malabar Medical College Hospital and Research Centre}, \orgaddress{\city{Kozhikode}, \state{Kerala}, \country{India}}}
+\affil[2]{\orgdiv{Department of Biochemistry}, \orgname{Malabar Medical College Hospital and Research Centre}, \orgaddress{\city{Kozhikode}, \state{Kerala}, \country{India}}}
+\maketitle
+\vspace{-10mm}
+\small
+\setlist[itemize]{nosep,leftmargin=*}
+
+\section{Purpose and provenance}
+
+This supplement records the exact representation contract, repeat-level results, robustness analyses, cohort exclusions and controlled amendments supporting the main manuscript. The locked results were transcribed from the original G5-accepted artifacts. The post-hoc diagnostics were added subsequently and have their own source manifests. The original reporting state is available at repository commit \texttt{187f955}. Machine-readable predictions, bootstrap values, fold assignments, tuning records and hashes remain the authoritative source and should be deposited in a DOI-minting public archive before submission.
+
+\section{Frozen mean-pooled MAMMAL representation contract}
+
+\begin{table}[!htbp]
+\caption{Prospectively frozen embedding contract}
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+Element & Locked value\\
+\midrule
+Checkpoint & \texttt{ibm-research/biomed.omics.bl.sm.ma-ted-458m}\\
+Checkpoint revision & \texttt{6d319d8dcf97f8821635327fc8cda24670553daa}\\
+Input syntax & Checkpoint-native SMILES molecular-entity control tokens plus sequence start/end and EOS\\
+Hidden state & Final encoder \texttt{last\_hidden\_state}\\
+Pooling & Attention-mask-aware mean over all non-padding prompt tokens; special tokens included when mask is one\\
+Normalisation & L2 normalisation after pooling\\
+Dimension and dtype & 768; float32\\
+Maximum length & 2,100 tokens; overlength inputs rejected\\
+Unknown tokens & Unknown-token ID 0 rejected\\
+Device and batch & CPU; batch size 8\\
+Repeatability tolerance & absolute and relative tolerance $10^{-5}$\\
+Pilot gate & At least 18/20 successful; observed 20/20\\
+Full extraction & 809/809 successful\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Development performance by repeat}
+
+\begin{table}[!htbp]
+\caption{Model B and Model D repeat-level metrics}
+\begin{tabular}{@{}crrrrrr@{}}
+\toprule
+Repeat & AUROC B & AUROC D & $\Delta$AUROC & AP B & AP D & Brier B / D\\
+\midrule
+1 & 0.7682 & 0.7015 & -0.0667 & 0.8547 & 0.8181 & 0.1653 / 0.1891\\
+2 & 0.7723 & 0.6893 & -0.0830 & 0.8632 & 0.8051 & 0.1644 / 0.1919\\
+3 & 0.7553 & 0.6617 & -0.0936 & 0.8464 & 0.7889 & 0.1669 / 0.2025\\
+4 & 0.7660 & 0.6726 & -0.0934 & 0.8546 & 0.7910 & 0.1655 / 0.2022\\
+5 & 0.7513 & 0.6860 & -0.0653 & 0.8343 & 0.8047 & 0.1693 / 0.1920\\
+\midrule
+Mean & 0.7626 & 0.6822 & -0.0804 & 0.8506 & 0.8016 & 0.1663 / 0.1955\\
+\bottomrule
+\end{tabular}
+
+\smallskip
+\footnotesize AP is average precision computed with \texttt{average\_precision\_score}. Repeats reuse the same drugs and are not independent samples.
+\end{table}
+
+\section{Robustness and transport analyses}
+
+\begin{table}[!htbp]
+\caption{Paired Model D-minus-Model B effects}
+\begin{tabularx}{\textwidth}{@{}Xrrrr@{}}
+\toprule
+Analysis & Drugs & $\Delta$AUROC & 95\% CI lower & 95\% CI upper\\
+\midrule
+Primary repeated scaffold-grouped & 675 & -0.0804 & -0.1142 & -0.0420\\
+vMost versus vNo & 382 & -0.0758 & -0.1180 & -0.0402\\
+Stratified random (optimistic) & 675 & -0.0658 & -0.0937 & -0.0358\\
+Balanced learner & 675 & -0.0778 & -0.1114 & -0.0392\\
+Release-era transport (exploratory) & 134 & -0.0293 & -0.1093 & 0.0467\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Post-hoc chemical-separation and largest-group diagnostics}
+
+These diagnostics were specified after the primary result was known and do not replace the locked analysis.
+
+\begin{table}[!htbp]
+\caption{Outcome-free nearest-training Morgan Tanimoto diagnostic}
+\begin{tabularx}{\textwidth}{@{}Xrrrrrr@{}}
+\toprule
+Population & Query rows & Mean & Median & 90th pct. & 95th pct. & $\geq0.50$\\
+\midrule
+Development outer test versus its training fold & 3,375 & 0.370 & 0.333 & 0.568 & 0.630 & 20.8\%\\
+Release-era versus all development drugs & 134 & 0.312 & 0.262 & 0.471 & 0.558 & 9.7\%\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+All 25 development train/test boundaries had zero overlapping chemical-group identifiers. Six development query--repeat rows from two unique drugs had identical 2,048-bit Morgan fingerprints to a training drug in a different group. In the release-era cohort, 23/134 drugs shared a canonical ring-scaffold identifier with development; independently generated acyclic cluster IDs were not compared across populations.
+
+\begin{table}[!htbp]
+\caption{Post-hoc influence of excluding the 69-drug largest group}
+\begin{tabularx}{\textwidth}{@{}Xrrrr@{}}
+\toprule
+Analysis & Drugs & $\Delta$AUROC & 95\% CI lower & 95\% CI upper\\
+\midrule
+Locked primary reference & 675 & -0.0804 & -0.1142 & -0.0420\\
+Full nested-CV refit after group exclusion & 606 & -0.0839 & -0.1240 & -0.0464\\
+Frozen-OOF deletion; no refit & 606 & -0.0771 & -0.1172 & -0.0379\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The excluded benzene-scaffold group contained 40 concern-positive and 29 vNo drugs. The full refit reran inner tuning, preprocessing, model fitting and held-out evaluation on 606 drugs in 459 groups and is the model-building influence analysis. The frozen-OOF calculation deleted the group only from already generated out-of-fold predictions and estimates conditional evaluation contribution, not training influence. Both intervals used 2,000 complete-group resamples with the separately recorded deterministic post-hoc seed; the original bootstrap remains primary.
+
+\section{Cohort accounting}
+
+\begin{table}[!htbp]
+\caption{Outcome and exclusion accounting}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Record category & Count & Percent of relevant denominator\\
+\midrule
+DILIrank 2.0 records & 1,336 & ---\\
+Ambiguous excluded before structure review & 354 & 26.5\% of source\\
+Non-ambiguous considered & 982 & 73.5\% of source\\
+Structurally eligible & 809 & 82.4\% of considered\\
+Biologic or macromolecule excluded & 92 & 9.4\% of considered\\
+Polymer or unresolved inorganic excluded & 39 & 4.0\% of considered\\
+Identity unresolved & 36 & 3.7\% of considered\\
+Mixture or combination excluded & 4 & 0.4\% of considered\\
+Duplicate parent excluded & 2 & 0.2\% of considered\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Protocol-analysis disposition}
+
+Table~\ref{tab:disposition} reconciles every analysis or reporting item listed in the original statistical analysis plan. ``Completed'' is reserved for work executed under the prospective lock. Items not locked before performance access were not run later and are not retrospectively described as pre-specified analyses.
+
+\begin{table}[!htbp]
+\caption{Disposition of originally planned analyses and reporting items}\label{tab:disposition}
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}p{0.23\textwidth}p{0.16\textwidth}X p{0.18\textwidth}@{}}
+\toprule
+Originally planned item & Final status & Reason or delivered output & Timing relative to performance access\\
+\midrule
+Primary Model D versus Model B repeated scaffold-grouped analysis & Completed & Locked paired mean $\Delta$AUROC with complete-group percentile bootstrap & Pre-specified and locked\\
+Models A and C descriptive representation controls & Completed & Reported with the same development folds and learner; not part of the primary contrast & Pre-specified and locked\\
+Descriptive cohort analysis & Completed & Study flow, outcome counts, release membership, scaffold-group summaries, representation coverage and embedding-QC summaries were generated; descriptor screening was not used for feature selection & Specified prospectively; generated from the locked cohort and feature artifacts\\
+Secondary performance measures & Completed as descriptive outputs & AUROC, average precision, Brier score, calibration, sensitivity, specificity, precision and balanced accuracy were generated from locked out-of-fold predictions; supportive intervals were not treated as separate confirmatory tests & Pre-specified and locked\\
+Important-error analysis & Completed as descriptive output & The locked error audit generated 277 model--drug rows representing 113 unique vMost drugs, including threshold persistence, scaffold and curation context; unavailable therapeutic class was not inferred & Pre-specified and generated after prediction lock\\
+Pre-performance precision assessment & Completed & Simulation assessed group-bootstrap width, empirical coverage and endpoint stability before performance access; results and limitations are retained in the G3-bound QC artifacts & Completed and locked before prediction/performance access\\
+vMost versus vNo & Completed & Reported as a robustness analysis & Pre-specified and locked\\
+Release-era/source-version transport & Completed, exploratory & Added-in-2.0 drugs were isolated before development under PA-02; not external or prospective validation & Amended outcome-blind before performance access\\
+Stratified random split & Completed & Reported as an explicitly optimistic robustness analysis & Pre-specified and locked\\
+Class-weighted logistic regression & Completed & Balanced class weights reported as a robustness analysis & Pre-specified and locked\\
+Alternative acyclic-clustering threshold & Not run & No alternative threshold was selected and locked before performance access; running alternatives now would invite outcome-guided method selection & Decision fixed before performance access\\
+Canonical versus equivalent randomised-SMILES stability & Not run & No randomisation generator, replicate count or stability estimand was locked before performance access & Not completed before performance access\\
+Dose/Rule-of-Two oral subset & Not feasible & A sufficiently covered, harmonised and version-locked route/regimen-specific dose source was unavailable & Prespecified feasibility failure\\
+Sensitivity-prioritised threshold targeting at least 80\% sensitivity where feasible & Generated descriptive output; no separate full performance analysis & Training-derived thresholds and false-negative-persistence fields were generated in the locked error audit; a standalone performance table or inferential analysis was not run & Threshold rule pre-specified; reporting disposition recorded after audit\\
+Optional alternate classifier & Not run & The SAP permitted a secondary classifier only if locked before outcomes; none was locked & Excluded before performance access\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Controlled amendments}
+
+\begin{table}[!htbp]
+\caption{Outcome-blind amendments before performance access}
+\begin{tabularx}{\textwidth}{@{}lXX@{}}
+\toprule
+Amendment & Trigger and resolution & Scientific invariants\\
+\midrule
+PA-01 & Replaced an unsupported newer control token with checkpoint-native molecular syntax and strengthened tokenizer checks. & No cohort, label, endpoint, learner, fold, metric or interpretation change.\\
+PA-02 & Removed added-in-2.0 drugs before development grouping to preserve a one-time release-era source-version transport boundary. & Primary estimand remained paired Model D-minus-B AUROC; target development population became the 675 original-list drugs.\\
+PA-03 & Canonicalised legacy Windows path separators in read-only validation of immutable embedding manifests. & No vector, input, checkpoint, pooling, tolerance, cohort, endpoint or model change.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Governance chronology and restricted-record boundary}
+
+The original protocol is associated with IEC approval no. \texttt{MMCH\&RC/IEC/2026/Jul/KAA/62}, dated 10 August 2026. PA-01, PA-02 and PA-03 were proposed on 13 August 2026, and the public change-control records contain project-owner-reported 13-Aug dispositions. Those public records deliberately omit the signed institutional wording and are not substitutes for the restricted originals. Before submission, the exact institutional disposition term for each amendment---for example, approved, notified or not required by determination---must be transcribed verbatim from the signed record and checked by both authors. This supplement does not infer that wording.
+
+\section{Residual audit qualifications}
+
+\begin{itemize}
+\item All 982 row-level curation records retain \texttt{rules-applied-pending-independent-review}. A replacement label-free packet covers 809 eligible and 173 excluded records, but completed independent human molecular-curation review is not claimed until 982/982 decisions and the reviewer attestations reconcile against its manifest.
+\item The $+0.03$ benchmark is a protocol-defined operational value, not a clinically validated threshold.
+\item The percentile-bootstrap planning simulation had minimum empirical coverage 0.825 with only 40 experiments per scenario; nominal 95\% coverage is imperfectly characterised.
+\item The update analysis is release-era held out, not external, prospective or scaffold-novel. Seventeen ring-scaffold identifiers were shared, covering 23/134 update drugs.
+\item The legacy machine-readable field \texttt{pr\_auroc} is scikit-learn average precision, not trapezoidal precision--recall area.
+\item The important-false-negative audit contains 277 model--drug rows representing 113 unique drugs.
+\end{itemize}
+
+\end{document}

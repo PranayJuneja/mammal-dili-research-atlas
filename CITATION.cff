@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use this software or its research artifacts, please cite the accompanying manuscript."
+title: "MAMMAL-DILI: incremental value of a frozen mean-pooled MAMMAL representation for DILIrank 2.0"
+type: software
+repository-code: "https://github.com/PranayJuneja/mammal-dili-research-atlas"
+authors:
+  - given-names: Pranay
+    family-names: Juneja
+    email: pj@pranayjuneja.com
+    orcid: "https://orcid.org/0009-0006-1320-8283"
+  - given-names: Shivaraj
+    family-names: Gowda
+    email: drshivaraj@yahoo.com
+    orcid: "https://orcid.org/0000-0003-0383-2921"
+license: MIT
+keywords:
+  - drug-induced liver injury
+  - cheminformatics
+  - molecular foundation model
+  - MAMMAL
+  - scaffold-grouped validation
+  - reproducible machine learning

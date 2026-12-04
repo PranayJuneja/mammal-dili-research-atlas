@@ -1,8 +1,10 @@
 # Modelling and Validation Framework
 
+> **Submission terminology annotation (added after analysis; no modelling change):** “MAMMAL embedding” in the locked design means the frozen mean-pooled MAMMAL representation actually executed, not task-specific fine-tuning. The metric historically called “precision-recall AUROC” was implemented as scikit-learn average precision (AP), not trapezoidal precision--recall curve area.
+
 ## Design principle
 
-The primary comparison changes one information block and nothing else. Model D receives every predictor in Model B and adds only MAMMAL. Both models are trained and evaluated on the same drugs, folds, preprocessing rules, tuning opportunities, and prediction algorithm.
+The primary comparison changes one information block and nothing else. Model D receives every predictor in Model B and adds only the frozen mean-pooled MAMMAL representation. Both models are trained and evaluated on the same drugs, folds, preprocessing rules, tuning opportunities, and prediction algorithm.
 
 ## Representation matrix
 
@@ -10,7 +12,7 @@ The primary comparison changes one information block and nothing else. Model D r
 |---|:---:|:---:|:---:|:---:|
 | Physicochemical descriptors | Yes | Yes | No | Yes |
 | Morgan fingerprint | No | Yes | No | Yes |
-| Frozen MAMMAL embedding | No | No | Yes | Yes |
+| Frozen mean-pooled MAMMAL representation | No | No | Yes | Yes |
 | Primary role | Supporting | Conventional baseline | Secondary | Expanded |
 
 Model A and C explain representation behaviour. Only D versus B answers the primary incremental-value question.
@@ -108,7 +110,7 @@ This long-form table is the basis for every primary performance calculation. Do 
 
 ## Threshold selection
 
-AUROC and precision-recall AUROC do not require a classification threshold. For thresholded measures:
+AUROC and average precision (AP) do not require a classification threshold. AP here is scikit-learn `average_precision_score`, not trapezoidal precision--recall curve area. For thresholded measures:
 
 - Primary descriptive threshold: maximises Youden's index using training-fold predictions only.
 - Safety-oriented threshold: targets at least 80% sensitivity in training data, where feasible, with its resulting specificity reported.

@@ -14,7 +14,6 @@ $Pa02 = Join-Path $ProjectRoot "audit\protocol_lock\protocol-amendment-pa-02.md"
 $Pa03 = Join-Path $ProjectRoot "audit\protocol_lock\protocol-amendment-pa-03.md"
 
 if (-not (Test-Path -LiteralPath $ChemPython)) { throw "Missing chemistry environment: $ChemPython" }
-if (-not (Test-Path -LiteralPath $MammalPython)) { throw "Missing MAMMAL environment: $MammalPython" }
 
 function Invoke-Checked {
     param([string]$Executable, [string[]]$Arguments)
@@ -25,7 +24,11 @@ function Invoke-Checked {
 }
 
 function Invoke-Chem { param([string[]]$Arguments) Invoke-Checked $ChemPython $Arguments }
-function Invoke-Mammal { param([string[]]$Arguments) Invoke-Checked $MammalPython $Arguments }
+function Invoke-Mammal {
+    param([string[]]$Arguments)
+    if (-not (Test-Path -LiteralPath $MammalPython)) { throw "Missing MAMMAL environment: $MammalPython" }
+    Invoke-Checked $MammalPython $Arguments
+}
 
 function Assert-Governance {
     foreach ($amendment in @($Pa01, $Pa02, $Pa03)) {
@@ -104,7 +107,8 @@ function Invoke-Estimates {
     Invoke-Chem @("-m", "mammal_dili", "estimate-update")
 }
 
-function Invoke-Report { Assert-G4Accepted; Invoke-Chem @("-m", "mammal_dili", "generate-report") }
+# generate-report verifies the frozen analysis artifacts and gate verdicts without fitting models.
+function Invoke-Report { Invoke-Chem @("-m", "mammal_dili", "generate-report") }
 
 function Invoke-Verification {
     Invoke-Chem @("-m", "pytest", "-q", "tests/python", "--ignore=tests/python/test_pooling.py")

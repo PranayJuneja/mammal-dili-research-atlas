@@ -6,7 +6,13 @@ import json
 from mammal_dili.acquisition.dilirank import acquire_dilirank
 from mammal_dili.acquisition.pubchem import resolve_pubchem
 from mammal_dili.chemistry.features import build_conventional_features
-from mammal_dili.curation.structures import create_review_packets, curate_cohort
+from mammal_dili.curation.structures import (
+    create_blinded_full_review_packet,
+    create_review_packets,
+    curate_cohort,
+)
+from mammal_dili.diagnostics.influence import run_largest_group_influence
+from mammal_dili.diagnostics.similarity import run_tanimoto_separation_diagnostic
 from mammal_dili.embeddings.mammal import (
     extract_embeddings,
     preflight_pilot,
@@ -36,6 +42,8 @@ def parser() -> argparse.ArgumentParser:
     commands.add_parser("resolve-pubchem")
     commands.add_parser("curate")
     commands.add_parser("make-review-packets")
+    blinded_review = commands.add_parser("make-blinded-full-review-packet")
+    blinded_review.add_argument("--output-directory", default="audit/reviews/submission-blinded")
     commands.add_parser("build-features")
     commands.add_parser("build-folds")
     commands.add_parser("build-analysis-folds")
@@ -65,6 +73,8 @@ def parser() -> argparse.ArgumentParser:
     commands.add_parser("estimate-update")
     commands.add_parser("simulate-precision")
     commands.add_parser("generate-report")
+    commands.add_parser("diagnose-tanimoto-separation")
+    commands.add_parser("analyse-largest-group-influence")
     return root
 
 
@@ -94,6 +104,12 @@ def main() -> None:
             "configs/curation.yaml",
             "configs/seeds.yaml",
             "audit/reviews/phase-1",
+        )
+        print(json.dumps(result, indent=2))
+    elif args.command == "make-blinded-full-review-packet":
+        result = create_blinded_full_review_packet(
+            "data/processed/cohort_audit.csv",
+            args.output_directory,
         )
         print(json.dumps(result, indent=2))
     elif args.command == "build-features":
@@ -276,7 +292,7 @@ def main() -> None:
             "configs/analysis.yaml",
             "artifacts/predictions/update_predictions.csv",
         )
-        print(f"Generated {len(result)} untouched update-cohort predictions")
+        print(f"Generated {len(result)} untouched release-era-cohort predictions")
     elif args.command == "estimate-update":
         result = estimate_update_results(
             "artifacts/predictions/update_predictions.csv",
@@ -303,6 +319,20 @@ def main() -> None:
             "public/results",
         )
         print(json.dumps(result["primary"], indent=2))
+    elif args.command == "diagnose-tanimoto-separation":
+        result = run_tanimoto_separation_diagnostic(
+            "artifacts/folds/development_folds.csv",
+            "artifacts/folds/update_groups.csv",
+            "artifacts/features/conventional.npz",
+            "artifacts/posthoc/tanimoto_train_test_per_drug.csv",
+            "audit/posthoc/tanimoto_separation_manifest.json",
+            "public/results/tanimoto_separation_summary.csv",
+            "public/results/tanimoto_separation.md",
+        )
+        print(json.dumps(result, indent=2))
+    elif args.command == "analyse-largest-group-influence":
+        result = run_largest_group_influence()
+        print(json.dumps(result, indent=2))
 
 
 if __name__ == "__main__":

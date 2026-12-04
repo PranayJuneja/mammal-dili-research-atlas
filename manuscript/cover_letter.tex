@@ -1,0 +1,26 @@
+\documentclass[11pt]{letter}
+\usepackage[a4paper,top=18mm,bottom=18mm,left=19mm,right=19mm]{geometry}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+\signature{Pranay Juneja\\Corresponding author\\pj@pranayjuneja.com}
+\address{MBBS Programme\\Malabar Medical College Hospital and Research Centre\\Kozhikode, Kerala, India}
+
+\begin{document}
+\begin{letter}{Editors\\Journal of Cheminformatics}
+\opening{Dear Editors,}
+
+Please consider our Research article, ``Incremental value of a frozen mean-pooled MAMMAL representation for DILIrank 2.0: a scaffold-grouped negative benchmark,'' by Pranay Juneja and Shivaraj Gowda.
+
+Molecular foundation-model representations are often presumed to add transferable value, yet many evaluations use weak baselines or chemically permissive splits. We prospectively tested one precisely frozen 768-dimensional, final-layer, all-attended-token mean-pooled MAMMAL representation as an addition to physicochemical descriptors and a chirality-aware Morgan fingerprint. This frozen probe is distinct from MAMMAL's published task-specific fine-tuning regime. Models used identical drugs, folds, preprocessing, tuning opportunities and L2-logistic learners under five repeats of nested scaffold-grouped validation. Contrary to our hypothesis, the expanded model reduced AUROC by 0.080 (95\% complete-group bootstrap CI 0.042 to 0.114 lower), and all three completed pre-specified robustness analyses agreed in direction. Supporting calibration and probability-error measures also favoured the conventional representation.
+
+For readers of the Journal of Cheminformatics, this paired comparison quantifies what the frozen representation added to a conventional chemical baseline. The manuscript reports chemical separation, calibration, and uncertainty and describes the limits of the curation and release-era evaluation.
+
+The \href{https://github.com/PranayJuneja/mammal-dili-research-atlas}{public MAMMAL--DILI research atlas} provides the source code and aggregate results. A permanent archive of the exact manuscript release is pending.
+
+The work is original, is not under consideration elsewhere, and both authors have approved the manuscript and authorship order. Any related preprint or repository publication will be declared in the submission system.
+
+Thank you for your consideration.
+
+\closing{Sincerely,}
+\end{letter}
+\end{document}

@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "mammal-dili"
 version = "0.1.0"
 description = "Reproducible DILIrank 2.0 representation benchmark"
-requires-python = ">=3.10,<3.13"
+requires-python = ">=3.11,<3.13"
 dependencies = [
   "joblib>=1.4,<2",
   "numpy>=2.1,<3",

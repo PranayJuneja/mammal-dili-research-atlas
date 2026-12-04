@@ -1,5 +1,7 @@
 # Decision Record
 
+> **Submission terminology annotation (added after analysis; no decision or analytic change):** The executed feature is the frozen mean-pooled MAMMAL representation, not task-specific fine-tuning. The supporting metric historically called “precision-recall AUROC” was implemented as scikit-learn average precision (AP), not trapezoidal precision--recall curve area; the legacy `pr_auroc` key is retained.
+
 This file reconciles the supplied drafts and records which version governs implementation. Changes after protocol lock require a dated amendment with a reason and impact assessment.
 
 ## DR-001 — Primary comparator
@@ -14,9 +16,9 @@ This file reconciles the supplied drafts and records which version governs imple
 
 ## DR-002 — Primary model contrast
 
-**Decision:** Compare Model D (`Morgan + descriptors + MAMMAL`) with Model B (`Morgan + descriptors`).
+**Decision:** Compare Model D (`Morgan + descriptors + frozen mean-pooled MAMMAL representation`) with Model B (`Morgan + descriptors`).
 
-**Reason:** D contains all B predictors and adds only MAMMAL, so the paired difference has a clean incremental-value interpretation.
+**Reason:** D contains all B predictors and adds only the frozen mean-pooled MAMMAL representation, so the paired difference has a clean incremental-value interpretation for that exact fixed probe.
 
 ## DR-003 — Prediction algorithm
 
@@ -46,7 +48,7 @@ This file reconciles the supplied drafts and records which version governs imple
 
 **Reason:** AUROC measures ranking across thresholds; pairing uses the fact that both models predict the same held-out drugs.
 
-**Supporting measures:** Precision-recall AUROC, Brier score, calibration intercept/slope, sensitivity, specificity, precision, balanced accuracy, and important-error review.
+**Supporting measures:** Average precision (AP), Brier score, calibration intercept/slope, sensitivity, specificity, precision, balanced accuracy, and important-error review.
 
 ## DR-007 — Practical importance threshold
 

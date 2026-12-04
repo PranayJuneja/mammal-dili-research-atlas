@@ -1,6 +1,6 @@
 {
   "status": "complete",
-  "research_question": "Does adding one frozen MAMMAL molecular embedding improve drug-level DILI concern discrimination beyond descriptors and a Morgan fingerprint?",
+  "research_question": "Does adding one frozen mean-pooled MAMMAL representation improve drug-level DILI concern discrimination beyond descriptors and a Morgan fingerprint?",
   "answer": "The expanded model performs worse under the locked procedure.",
   "primary": {
     "estimand": "mean repeat AUROC(D) - AUROC(B)",
@@ -1006,6 +1006,7 @@
     }
   },
   "important_false_negative_rows": 277,
+  "important_false_negative_drugs": 113,
   "precision_diagnostics": {
     "status": "COMPLETED_BEFORE_MODEL_PERFORMANCE_INSPECTION",
     "seed": 120930,
@@ -1023,7 +1024,7 @@
     "maximum_endpoint_shift_100_to_2000": 0.007973629289142595,
     "note": "Planning simulation only. It uses the observed group-size distribution and five paired prediction repeats but no empirical model predictions. Coverage screening uses 100 resamples across 40 experiments; every scenario also receives the locked 2,000-resample bootstrap to assess Monte Carlo endpoint stability. No analysis setting was changed."
   },
-  "uncertainty_note": "Per-model uncertainty tables describe variation across five repeats; the primary inferential interval is the complete-scaffold paired bootstrap.",
+  "uncertainty_note": "Per-model repeat statistics describe variation across five dependent repeats. The paired complete-group bootstrap interval is conditional on the frozen out-of-fold predictions and does not repeat model development.",
   "convergence": {
     "primary": {
       "warning_count": 0,

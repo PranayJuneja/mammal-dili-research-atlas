@@ -19,7 +19,7 @@ Administrative documents containing personal data remain outside the public repo
 - Decision record.
 - Statistical analysis plan.
 - Data/curation codebook.
-- MAMMAL embedding contract.
+- Frozen mean-pooled MAMMAL representation contract.
 - Protocol-lock checklist.
 - Any amendments and deviations.
 

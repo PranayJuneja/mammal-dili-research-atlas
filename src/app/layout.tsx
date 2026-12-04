@@ -28,7 +28,7 @@ export const metadata: Metadata = {
     template: "%s · MAMMAL × DILI",
   },
   description:
-    "A transparent research atlas for testing whether frozen MAMMAL molecular embeddings add predictive value for DILIrank 2.0 concern labels.",
+    "A transparent research atlas testing one frozen mean-pooled MAMMAL representation against a strong conventional baseline for DILIrank 2.0 concern labels.",
   keywords: [
     "drug-induced liver injury",
     "DILIrank 2.0",
@@ -56,4 +56,3 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     </html>
   );
 }
-

@@ -1,8 +1,8 @@
-# MAMMAL Feasibility and Embedding Plan
+# MAMMAL Feasibility and Frozen Mean-Pooled Representation Plan
 
 ## Why this stage exists
 
-The public checkpoint is real and usable, but “the MAMMAL embedding” is underspecified. The model accepts task-formatted inputs, and internal numerical representations depend on choices that are not fixed by the checkpoint name. This study needs a reproducible representation contract before DILI labels influence any engineering decision.
+The public checkpoint is real and usable, but a generic “MAMMAL embedding” is underspecified. The model accepts task-formatted inputs, and internal numerical representations depend on choices that are not fixed by the checkpoint name. This study therefore locked a frozen 768-dimensional, final-layer, all-attended-token mean-pooled MAMMAL representation before DILI labels influenced any engineering decision. This fixed probe is not MAMMAL's published task-specific fine-tuning regime.
 
 ## Intended software resource
 

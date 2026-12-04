@@ -11,7 +11,7 @@ const links = [
   ["Evidence", "#evidence"],
 ];
 
-export function SiteHeader() {
+export function SiteHeader({ showResults }: { showResults: boolean }) {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -47,8 +47,8 @@ export function SiteHeader() {
             {label}
           </a>
         ))}
-        <a className="nav-cta" href="#status" onClick={() => setOpen(false)}>
-          Study status
+        <a className="nav-cta" href={showResults ? "#results" : "#status"} onClick={() => setOpen(false)}>
+          {showResults ? "Results" : "Study status"}
         </a>
       </nav>
     </header>

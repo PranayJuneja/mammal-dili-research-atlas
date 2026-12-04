@@ -1,0 +1,136 @@
+{
+  "status": "COMPLETE_POST_HOC_LARGEST_GROUP_INFLUENCE",
+  "specified_after_primary_results": true,
+  "locked_primary_preserved": true,
+  "excluded_group": {
+    "chemical_group_id": "scaffold:c1ccccc1",
+    "drugs": 69,
+    "positive_outcomes": 40,
+    "negative_outcomes": 29,
+    "drug_ids_sha256": "2bc5f9339257ed0e6ff5737fba6d3d40c519a3e3ab2dee7ec85cab83126cd39d"
+  },
+  "remaining_population": {
+    "drugs": 606,
+    "chemical_groups": 459
+  },
+  "locked_primary_reference": {
+    "drugs": 675,
+    "delta_auroc": -0.08041505349485874,
+    "ci95": [
+      -0.11421817722498152,
+      -0.041996801860668634
+    ]
+  },
+  "full_nested_cv_refit": {
+    "estimand": "mean repeat AUROC(D) - AUROC(B)",
+    "delta_auroc": -0.08387139542591977,
+    "ci95": [
+      -0.12395477356623377,
+      -0.04642107182644249
+    ],
+    "repeat_deltas": [
+      -0.08775604905535284,
+      -0.09007623467020243,
+      -0.07469671859463045,
+      -0.1012529002320185,
+      -0.06557507457739464
+    ],
+    "bootstrap_successful_resamples": 2000,
+    "bootstrap_seed": 120969,
+    "models": {
+      "B": {
+        "auroc": 0.749862777593636,
+        "pr_auroc": 0.8544222222634803,
+        "brier": 0.1660852084797449,
+        "sensitivity": 0.7266821345707657,
+        "specificity": 0.6479999999999999,
+        "precision": 0.8359396534201904,
+        "balanced_accuracy": 0.6873410672853828,
+        "calibration_intercept": 0.05556022358247905,
+        "calibration_slope": 0.8820345742808294
+      },
+      "D": {
+        "auroc": 0.6659913821677163,
+        "pr_auroc": 0.8010351921585137,
+        "brier": 0.2062613333296291,
+        "sensitivity": 0.6770301624129931,
+        "specificity": 0.574857142857143,
+        "precision": 0.7970243492156156,
+        "balanced_accuracy": 0.6259436526350679,
+        "calibration_intercept": 0.6917169980116027,
+        "calibration_slope": 0.1852711912068692
+      }
+    },
+    "convergence_warning_rows": 0,
+    "drugs": 606,
+    "chemical_groups": 459,
+    "shift_from_locked_primary": -0.0034563419310610355
+  },
+  "frozen_oof_conditional_deletion": {
+    "estimand": "mean repeat AUROC(D) - AUROC(B)",
+    "delta_auroc": -0.07706198210142527,
+    "ci95": [
+      -0.11719039892270042,
+      -0.03793323030196334
+    ],
+    "repeat_deltas": [
+      -0.06908849850845222,
+      -0.08910838581372227,
+      -0.07656612529002327,
+      -0.08139211136890945,
+      -0.06915478952601917
+    ],
+    "bootstrap_successful_resamples": 2000,
+    "bootstrap_seed": 120969,
+    "models": {
+      "B": {
+        "auroc": 0.7662764335432548,
+        "pr_auroc": 0.8581020753377058,
+        "brier": 0.15982178640054037,
+        "sensitivity": 0.7675174013921114,
+        "specificity": 0.6571428571428571,
+        "precision": 0.8469184205166954,
+        "balanced_accuracy": 0.7123301292674842,
+        "calibration_intercept": 0.04124527174305274,
+        "calibration_slope": 0.9444706549489785
+      },
+      "D": {
+        "auroc": 0.6892144514418297,
+        "pr_auroc": 0.8172546369580571,
+        "brier": 0.1896260625082753,
+        "sensitivity": 0.6900232018561485,
+        "specificity": 0.5977142857142856,
+        "precision": 0.8088400355039722,
+        "balanced_accuracy": 0.6438687437852171,
+        "calibration_intercept": 0.4338375382322074,
+        "calibration_slope": 0.6265017750200566
+      }
+    },
+    "convergence_warning_rows": 0,
+    "drugs": 606,
+    "chemical_groups": 459,
+    "shift_from_locked_primary": 0.0033530713934334655
+  },
+  "scope_note": "Full refit measures model-building plus evaluation influence after excluding the complete 69-drug group. Frozen-OOF deletion measures conditional evaluation contribution only.",
+  "created_at_utc": "2026-08-14T09:27:49.055549+00:00",
+  "source_hashes": {
+    "artifacts\\folds\\development_folds.csv": "fbe97a896b88ac380e3e56921145d3f8bd1f98a4a07c88a963bc099f4c3d6e8b",
+    "artifacts\\features\\conventional.npz": "63f414c5dc40a470dc7e11da9cc520d3dd7a85e7df3a64150dd8c30dd972c5b1",
+    "artifacts\\features\\mammal.npz": "69f7abf8c88855b11abc7e04a143e163fd530ee047244ce14c6745268dc8492c",
+    "artifacts\\predictions\\oof_predictions.csv": "a73753a2b816c4930558c882053e2a0a5a70c93bd80f7f9fdebcd26b8ec14d94",
+    "artifacts\\results\\results.json": "2ed1caa1f50b26756f905e06ed53ce03e945015d8673d0bb8fce7ff472308fd4",
+    "configs\\analysis.yaml": "5cc3a0102cb50acdc931ab82381e0a5721be4918e79a8b1503d4c3a317a2f2fd",
+    "audit\\gates\\g3_feature_fold_lock.json": "583ba6e319575b39fc1ebfb12d2b923be3d8895c18a8c2aa03e5ae090c2e09ff",
+    "audit\\gates\\g4_prediction_lock.json": "26908c6a723a1e912bd1d16184a39978eacc2b4d78d2ab5e7b2781ce5eb6791e"
+  },
+  "artifact_hashes": {
+    "artifacts\\posthoc\\largest_group_refit_predictions.csv": "96feffde80959d10312dff5b1b2b4e148c29f4d40b2c4bd9757f267c032b282a",
+    "artifacts\\posthoc\\largest_group_refit_predictions.tuning.json": "a3feae8337b1bdae2fa76f6ef8d4fb7e6518673c10c89f244a746b4df401add3",
+    "artifacts\\posthoc\\largest_group_refit_bootstrap.npy": "8afe6ab8f68eeec1c1fcb15945157d81561c79988f21048bd6b3f6e13ee6f14b",
+    "artifacts\\posthoc\\largest_group_conditional_deletion_bootstrap.npy": "01bc1b100beebc36beef86170dfcb56e204a3215a0f787784057f5b71333ddfe"
+  },
+  "public_hashes": {
+    "public\\results\\largest_group_influence_summary.csv": "2c623f68495f1db082a9a6c020702a38e9ac8c0fb8804f29e5f12b98e948cc04",
+    "public\\results\\largest_group_influence.md": "f9854146017e9e71108540fa3db8c324673f076500539f146366a86e98f6c1ba"
+  }
+}

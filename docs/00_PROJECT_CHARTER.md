@@ -2,7 +2,9 @@
 
 ## Working title
 
-**Incremental Value of Frozen MAMMAL Molecular Embeddings for Predicting Drug-Induced Liver Injury Concern: A Comparative Validation Study Using DILIrank 2.0**
+**Incremental Value of a Frozen Mean-Pooled MAMMAL Representation for Predicting Drug-Induced Liver Injury Concern: A Comparative Validation Study Using DILIrank 2.0**
+
+> **Submission terminology note (post-analysis; no analytic change):** The executed feature is the frozen 768-dimensional, final-layer, all-attended-token mean-pooled MAMMAL representation. It is an investigator-defined fixed probe and is not MAMMAL's published task-specific fine-tuning regime. Historical uses of “embedding” in the locked plan refer only to this executed object.
 
 The final KUHS-facing title may need shortening to the portal's current word limit. The scientific meaning must not change when shortened.
 
@@ -16,7 +18,7 @@ This project therefore evaluates **incremental value**, not “AI versus doctors
 
 ## North-star research question
 
-Does a pre-specified frozen MAMMAL representation improve scaffold-separated prediction of DILIrank 2.0 concern labels when added to a conventional model containing Morgan fingerprints and physicochemical descriptors?
+Does the pre-specified frozen mean-pooled MAMMAL representation improve scaffold-separated prediction of DILIrank 2.0 concern labels when added to a conventional model containing Morgan fingerprints and physicochemical descriptors?
 
 ## Primary claim the study may support
 
@@ -34,7 +36,7 @@ No outcome permits a claim about an individual patient's probability of DILI.
 
 ### Primary objective
 
-Estimate the paired change in area under the receiver operating characteristic curve (AUROC) when frozen MAMMAL embeddings are added to Morgan fingerprints and standard physicochemical descriptors.
+Estimate the paired change in area under the receiver operating characteristic curve (AUROC) when the frozen mean-pooled MAMMAL representation is added to Morgan fingerprints and standard physicochemical descriptors.
 
 ### Secondary objectives
 
@@ -50,7 +52,7 @@ Estimate the paired change in area under the receiver operating characteristic c
 - Public, non-identifiable, drug-level secondary data.
 - DILIrank 2.0 `vMost`, `vLess`, and `vNo` concern categories.
 - Identifiable single small molecules with structures processable by both conventional and MAMMAL pipelines.
-- Frozen MAMMAL features; the pretrained weights do not change.
+- Frozen mean-pooled MAMMAL representation; the pretrained weights do not change and no task-specific fine-tuning is performed.
 - Reproducible curation, validation, uncertainty estimation, error analysis, and transparent reporting.
 
 ## Out of scope
@@ -92,7 +94,7 @@ The project is successful if it produces a credible answer, including a credible
 ## Non-negotiable principles
 
 1. **No outcomes before protocol lock.** Technical work may be label-blind; performance must remain unseen.
-2. **One added information block.** The primary expanded model contains every conventional predictor and adds only MAMMAL.
+2. **One added information block.** The primary expanded model contains every conventional predictor and adds only the frozen mean-pooled MAMMAL representation.
 3. **Same evaluation opportunities.** Models receive the same eligible drugs, folds, preprocessing discipline, and classifier family.
 4. **Chemical relatedness matters.** Scaffold-grouped evaluation is primary; random splitting is only a robustness analysis.
 5. **Uncertainty beats leaderboard thinking.** The result is an estimated difference with a confidence interval, not a model contest.

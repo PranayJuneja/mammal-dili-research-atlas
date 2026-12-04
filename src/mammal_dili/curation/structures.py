@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import numpy as np
 import pandas as pd
@@ -9,7 +10,7 @@ from rdkit.Chem import Descriptors
 from rdkit.Chem.MolStandardize import rdMolStandardize
 
 from mammal_dili.config import validate_config
-from mammal_dili.io import write_json
+from mammal_dili.io import sha256_file, write_json
 
 
 def curate_smiles(smiles: str | None, config: dict) -> dict:
@@ -266,4 +267,198 @@ def create_review_packets(
         ),
     }
     write_json(target / "review_packet_manifest.json", summary)
+    return summary
+
+
+def _priority_reasons(row: pd.Series) -> str:
+    reasons: list[str] = []
+    if str(row.get("identity_status", "")) != "resolved":
+        reasons.append("identity-not-resolved")
+    if str(row.get("resolution_method", "")) != "exact-name":
+        reasons.append("non-exact-resolution-method")
+    candidate_count = pd.to_numeric(row.get("pubchem_candidate_count"), errors="coerce")
+    if pd.isna(candidate_count) or candidate_count != 1:
+        reasons.append("pubchem-candidate-count-not-one")
+    if str(row.get("identity_adjudication", "")) != "exact-title-among-candidates":
+        reasons.append("non-exact-pubchem-adjudication")
+    active_moiety_cid = row.get("active_moiety_cid")
+    if pd.notna(active_moiety_cid) and str(active_moiety_cid).strip():
+        reasons.append("active-moiety-decision")
+    flags = row.get("curation_flags")
+    if pd.notna(flags) and str(flags).strip():
+        reasons.append("curation-flag")
+    eligibility = row["eligibility"]
+    if pd.isna(eligibility):
+        reasons.append("duplicate-parent-adjudication-required")
+    elif not eligibility:
+        reasons.append("excluded-record")
+    if "." in str(row.get("original_smiles", "")):
+        reasons.append("multicomponent-or-salt-source")
+    original = str(row.get("original_smiles", ""))
+    standardised = str(row.get("standardised_isomeric_smiles", ""))
+    if any(marker in original or marker in standardised for marker in ("@", "/", "\\")):
+        reasons.append("stereochemistry-present")
+    return ";".join(reasons) if reasons else "routine"
+
+
+def create_blinded_full_review_packet(
+    cohort_path: str | Path,
+    output_directory: str | Path,
+    expected_rows: int = 982,
+) -> dict:
+    """Publish a fresh packet together, preserving returned reviewer decisions."""
+    target = Path(output_directory)
+    if target.exists():
+        raise FileExistsError(f"Review packet destination already exists: {target}. Choose a new directory.")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=target.parent) as workspace:
+        staged = Path(workspace) / "packet"
+        summary = _write_blinded_full_review_packet(cohort_path, staged, expected_rows)
+        staged.rename(target)
+    return summary
+
+
+def _write_blinded_full_review_packet(
+    cohort_path: str | Path, output_directory: Path, expected_rows: int
+) -> dict:
+    frame = pd.read_csv(cohort_path)
+    if len(frame) != expected_rows or frame["drug_id"].nunique() != expected_rows:
+        raise AssertionError(f"Blinded full review requires exactly {expected_rows} unique cohort rows")
+
+    forbidden = {
+        "outcome",
+        "dili_category",
+        "severity_class",
+        "label_section",
+        "release_comment",
+        "release_group",
+    }
+    evidence_columns = [
+        "drug_id",
+        "compound_name_source",
+        "identity_status",
+        "resolution_method",
+        "pubchem_query",
+        "pubchem_cid",
+        "pubchem_title",
+        "source_formula",
+        "source_molecular_weight",
+        "pubchem_candidate_count",
+        "pubchem_candidate_cids",
+        "identity_adjudication",
+        "active_moiety_query",
+        "active_moiety_cid",
+        "active_moiety_title",
+        "active_moiety_smiles",
+        "active_moiety_inchikey",
+        "active_moiety_formula",
+        "active_moiety_adjudication",
+        "original_smiles",
+        "canonical_smiles_source",
+        "source_inchi",
+        "source_inchikey",
+        "standardised_isomeric_smiles",
+        "parent_inchikey",
+        "curated_formula",
+        "curated_molecular_weight",
+        "curated_heavy_atoms",
+        "curated_amide_bonds",
+        "curation_flags",
+        "eligibility",
+        "exclusion_code",
+    ]
+    columns = [column for column in evidence_columns if column in frame.columns]
+    packet = frame.loc[:, columns].copy()
+    if forbidden.intersection(packet.columns):
+        raise AssertionError("Outcome-bearing fields must not enter the blinded packet")
+    eligibility = packet["eligibility"].astype("boolean")
+    if eligibility.isna().any():
+        raise AssertionError("Blinded full review requires a provisional eligibility decision on each row")
+    eligible_count = int(eligibility.sum())
+
+    duplicate_codes = {"DUPLICATE_PARENT", "DUPLICATE_LABEL_CONFLICT"}
+    masked_code = "DUPLICATE_PARENT_ADJUDICATION_REQUIRED"
+    if "exclusion_code" in packet.columns:
+        duplicate_rows = packet["exclusion_code"].isin(duplicate_codes)
+        if "parent_inchikey" in packet.columns:
+            duplicate_parents = packet.loc[duplicate_rows, "parent_inchikey"].dropna()
+            duplicate_rows |= eligibility & packet["parent_inchikey"].isin(duplicate_parents)
+        # Suppress provisional outcomes of the label-dependent duplicate rule for
+        # both retained and excluded rows in each affected parent group.
+        eligibility = eligibility.mask(duplicate_rows)
+        packet.loc[duplicate_rows, "exclusion_code"] = masked_code
+    packet["eligibility"] = eligibility
+    if "curation_flags" in packet.columns:
+        flags = packet["curation_flags"].astype("string")
+        packet["curation_flags"] = flags.str.replace(
+            r"DUPLICATE_LABEL_CONFLICT|DUPLICATE_PARENT(?:_ADJUDICATION_REQUIRED)?",
+            "",
+            regex=True,
+        ).str.strip(" ;,")
+    packet.insert(1, "priority_reasons", packet.apply(_priority_reasons, axis=1))
+    packet.insert(2, "priority_review", packet["priority_reasons"].ne("routine"))
+    for column in (
+        "review_identity_decision",
+        "review_structure_decision",
+        "review_eligibility_decision",
+        "corrected_pubchem_cid",
+        "corrected_isomeric_smiles",
+        "corrected_parent_inchikey",
+        "corrected_exclusion_code",
+        "review_rationale",
+        "authoritative_sources_checked",
+        "reviewer_initials",
+        "reviewed_at_utc",
+    ):
+        packet[column] = ""
+    packet = packet.sort_values(["priority_review", "drug_id"], ascending=[False, True]).reset_index(drop=True)
+
+    target = Path(output_directory)
+    target.mkdir(parents=True, exist_ok=True)
+    full_path = target / "label_blinded_full_curation_review.csv"
+    priority_path = target / "label_blinded_priority_queue.csv"
+    packet.to_csv(full_path, index=False)
+    packet.loc[packet["priority_review"]].to_csv(priority_path, index=False)
+    attestation = f"""# Independent molecular-curation reviewer attestation
+
+This form accompanies `label_blinded_full_curation_review.csv`.
+
+- Reviewer name and qualifications:
+- Institutional role/affiliation:
+- Independence from study data curation and model development:
+- I attest that I was not given DILI outcome labels, model predictions, performance results, or information about which decisions would favour either model: [yes/no]
+- I reviewed all {expected_rows} unique rows: [yes/no]
+- Missing decisions: [must be 0]
+- Duplicate decisions: [must be 0]
+- Accepted without correction:
+- Corrected:
+- Uncertain/escalated:
+- Reviewer signature:
+- Date and time zone:
+
+Duplicate-parent rows have blank provisional eligibility so the reviewer can adjudicate the molecular evidence without seeing an outcome-dependent disposition. Molecular identity is visible for evidence checking. Do not consult DILIrank labels, model results, or public study results during this review.
+
+Any correction must be returned in the review columns of the full CSV. The project must version the returned file, reconcile it against the manifest, rerun the complete pipeline if an identity/structure/eligibility decision changes, and retain the original analysis as provenance.
+"""
+    (target / "REVIEWER_ATTESTATION.md").write_text(attestation, encoding="utf-8")
+    summary = {
+        "status": "AWAITING_QUALIFIED_INDEPENDENT_REVIEW",
+        "outcome_fields_present": False,
+        "required_review_rows": expected_rows,
+        "unique_drug_ids": int(packet["drug_id"].nunique()),
+        "provisionally_eligible_rows": eligible_count,
+        "provisionally_excluded_rows": expected_rows - eligible_count,
+        "masked_duplicate_parent_rows": int(eligibility.isna().sum()),
+        "priority_rows": int(packet["priority_review"].sum()),
+        "routine_rows": int((~packet["priority_review"]).sum()),
+        "full_packet_sha256": sha256_file(full_path),
+        "priority_queue_sha256": sha256_file(priority_path),
+        "review_completion_rule": (
+            f"Require {expected_rows}/{expected_rows} unique label-free decisions with zero missing "
+            "or duplicate decisions, and a signed qualification, independence and blinding attestation. "
+            f"Reconcile to the source roster ({eligible_count} provisionally eligible, "
+            f"{expected_rows - eligible_count} provisionally excluded)."
+        ),
+    }
+    write_json(target / "label_blinded_review_manifest.json", summary)
     return summary

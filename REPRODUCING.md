@@ -14,6 +14,8 @@ The tested execution target is Windows ARM64 on CPU. The MAMMAL checkpoint is ap
 
 ## 1. Recreate environments
 
+The public checkout contains the study code, manuscript, atlas and aggregate results. Use `pnpm install --frozen-lockfile` and `pnpm build` to build the atlas. The pipeline commands below require the separately provisioned curation configuration, QC files and frozen study artifacts listed in `audit/release/conditional-files.txt`. The public checkout alone supports aggregate inspection.
+
 From a clean repository checkout:
 
 ```powershell
@@ -28,35 +30,24 @@ The script refuses to overwrite `.venv-chem` or `.venv-mammal`. It installs exac
 .venv-chem\Scripts\python.exe -m mammal_dili acquire
 .venv-chem\Scripts\python.exe -m mammal_dili resolve-pubchem
 .venv-chem\Scripts\python.exe -m mammal_dili curate
-.venv-chem\Scripts\python.exe -m mammal_dili make-review-packets
+.venv-chem\Scripts\python.exe -m mammal_dili make-blinded-full-review-packet --output-directory .codex-local/reviewer-packet
 ```
 
-`acquire` downloads the immutable FDA page snapshot only when it is absent, then refuses unexpected record or label counts. PubChem responses are cached locally. Human review decisions must follow `docs/04_DATA_AND_CURATION_SPEC.md`; regeneration alone is not review acceptance.
+`acquire` requests the FDA page through the configured mirror only when the local capture is absent. It verifies the original snapshot SHA-256 and the record and label counts. A changed mirror response requires recovery of the byte-identical original capture. PubChem responses are cached locally. Use a fresh directory for each blinded packet. The historical phase-1 packet contains outcome labels. Human review decisions must follow `docs/04_DATA_AND_CURATION_SPEC.md`; regeneration alone is not review acceptance.
 
 Expected locked counts are 1,336 FDA records, 982 non-ambiguous records considered, 809 structurally eligible drugs, and 173 exclusions. The primary development cohort has 675 original-list drugs; 134 added-in-2.0 drugs remain untouched for the transport analysis.
 
 ## 3. Complete governance and lock execution
 
-PA-01 and PA-02 must contain dated project-owner acknowledgement, private faculty-guide approval, and the IEC disposition (`not required by determination`, `notified`, or `approved`). Only non-identifying status is stored publicly.
+The original execution lock binds the configuration, governance record, all three amendments (PA-01, PA-02 and PA-03), and an implementation revision in Git history. For historical execution, use the clean accepted revision with the matching artifacts and byte-level hashes. Keep the recorded locks and validator decisions intact. Creating a fresh lock identifies a different run.
 
-After both amendments are marked `APPROVED` and contain no pending rows:
-
-```powershell
-git status --short
-.venv-chem\Scripts\python.exe -m mammal_dili lock-protocol
-git add audit/protocol_lock/execution_lock.json audit/pilot/protocol-amendment-pa-01.md audit/protocol_lock/protocol-amendment-pa-02.md
-git commit -m "approve amendments and lock outcome execution"
-```
-
-The runtime rejects config changes, amendment changes, committed implementation drift, and dirty locked implementation paths after this commit.
-
-## 4. Run and independently accept G2
+## 4. Validate the accepted G2 pilot
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run-locked-pipeline.ps1 -Stage pilot
 ```
 
-This launches three distinct processes: baseline order, same-order repeat, and reversed order. An independent reviewer verifies `artifacts/pilot/pilot_report.json`, then creates `audit/gates/g2-validator.md` with `Status: PASS` and the exact `Pilot report SHA-256: ...`. A failing or stale verdict blocks all later stages.
+PA-03 authorises this command to validate the archived baseline, same-order and reversed-order outputs and their three original manifests. The original experiment used three separate processes. The command cannot reconstruct those artifacts from a source-only copy. The G2 verdict must bind the resulting pilot report hash before later stages can run.
 
 ## 5. Generate features and freeze G3
 
@@ -91,7 +82,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run-locked-pipeline.
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run-locked-pipeline.ps1 -Stage verify
 ```
 
-The report stage regenerates the paper, model and robustness tables, uncertainty companions, error analysis, figures, study-flow/scaffold summary, result manifest, and `src/data/generated-results.json`. The Next.js page imports that generated result directly.
+From a revised reporting checkout with the complete accepted artifacts, run `.venv-chem\Scripts\python.exe -m mammal_dili generate-report` to verify input lineage and regenerate the report without refitting. The PowerShell report stage runs the same read-only verification in the chemistry environment. The report stage regenerates the Markdown report, model and robustness tables, uncertainty companions, error analysis, figures, study-flow/scaffold summary, result manifest, and `src/data/generated-results.json`. The Next.js page imports that generated result directly.
 
 ## 8. Verification contract
 

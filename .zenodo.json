@@ -1,0 +1,33 @@
+{
+  "title": "MAMMAL-DILI: incremental value of a frozen mean-pooled MAMMAL representation for DILIrank 2.0",
+  "description": "Reproducibility archive for a scaffold-grouped drug-level benchmark comparing conventional chemical features with a frozen 768-dimensional mean-pooled MAMMAL representation. This study does not evaluate MAMMAL's published task-specific fine-tuning regime and has no patient-level or clinical interpretation.",
+  "upload_type": "software",
+  "creators": [
+    {
+      "name": "Juneja, Pranay",
+      "orcid": "0009-0006-1320-8283"
+    },
+    {
+      "name": "Gowda, Shivaraj",
+      "orcid": "0000-0003-0383-2921"
+    }
+  ],
+  "license": "MIT",
+  "keywords": [
+    "drug-induced liver injury",
+    "DILIrank",
+    "cheminformatics",
+    "molecular foundation model",
+    "MAMMAL",
+    "scaffold-grouped cross-validation",
+    "reproducible machine learning"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/PranayJuneja/mammal-dili-research-atlas",
+      "relation": "isSupplementTo",
+      "scheme": "url"
+    }
+  ],
+  "notes": "Funding: no external grant funding; Pranay Juneja personally funded computational resources and other direct research costs; no external funder had a role in design, processing, analysis, interpretation, manuscript preparation, or the decision to submit. Competing interests: the authors declare no financial or non-financial competing interests."
+}

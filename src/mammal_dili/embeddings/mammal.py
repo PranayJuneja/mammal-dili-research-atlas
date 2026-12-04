@@ -282,6 +282,11 @@ def prepare_full_blind_input(
     return frame
 
 
+def _verification_sample(frame: pd.DataFrame, fraction: float, seed: int) -> pd.DataFrame:
+    size = max(1, int(np.ceil(len(frame) * fraction)))
+    return frame.sample(n=size, random_state=seed).sort_values("drug_id").reset_index(drop=True)
+
+
 def select_embedding_verification_sample(
     input_path: str | Path,
     output_path: str | Path,
@@ -291,8 +296,7 @@ def select_embedding_verification_sample(
     if seed is None:
         seed = int(validate_config("configs/seeds.yaml")["embedding_verification_sample"])
     frame = pd.read_csv(input_path)
-    size = max(1, int(np.ceil(len(frame) * fraction)))
-    sample = frame.sample(n=size, random_state=seed).sort_values("drug_id").reset_index(drop=True)
+    sample = _verification_sample(frame, fraction, seed)
     target = Path(output_path)
     target.parent.mkdir(parents=True, exist_ok=True)
     sample.to_csv(target, index=False)
@@ -689,8 +693,8 @@ def _load_and_validate_run(path: str | Path, expected_order: str) -> tuple[objec
             raise AssertionError("A successful row has unknown tokens or truncation")
         if any("unknown token" in warning.casefold() for warning in item["warnings"]):
             raise AssertionError("A successful row has an unknown-token warning")
-    if embeddings.ndim != 2 or embeddings.shape[1] != 768:
-        raise AssertionError("Expected 768-dimensional MAMMAL vectors")
+    if embeddings.shape != (len(ids), 768) or embeddings.dtype != np.float32:
+        raise AssertionError("Expected one 768-dimensional float32 MAMMAL vector per successful ID")
     if manifest["embedding_dimension"] != embeddings.shape[1]:
         raise AssertionError("Manifest embedding dimension does not match NPZ")
     if not np.isfinite(embeddings).all():
@@ -823,8 +827,12 @@ def validate_full_extraction(
     report_path: str | Path,
 ) -> dict:
     config = validate_config(config_path)
-    requested = pd.read_csv(input_path)["drug_id"].astype(str).tolist()
-    expected_repeat_ids = pd.read_csv(expected_sample_path)["drug_id"].astype(str).tolist()
+    full_input = pd.read_csv(input_path)
+    sample = pd.read_csv(expected_sample_path)
+    requested = full_input["drug_id"].astype(str).tolist()
+    if not requested or len(requested) != len(set(requested)):
+        raise AssertionError("Full embedding verification requires unique nonempty input rows")
+    expected_repeat_ids = sample["drug_id"].astype(str).tolist()
     full, full_manifest = _load_and_validate_run(full_path, "input_order")
     repeat, repeat_manifest = _load_and_validate_run(repeat_sample_path, "input_order")
     full_ids = full["drug_ids"].astype(str).tolist()
@@ -833,6 +841,17 @@ def validate_full_extraction(
         raise AssertionError("Full extraction manifest input hash does not match frozen input")
     if repeat_manifest["input_sha256"] != sha256_file(expected_sample_path):
         raise AssertionError("Repeat manifest input hash does not match deterministic sample")
+    sampling_seed = int(validate_config("configs/seeds.yaml")["embedding_verification_sample"])
+    if not sample.equals(_verification_sample(full_input, 0.05, sampling_seed)):
+        raise AssertionError("Verification sample does not match the seeded 5% of frozen input rows")
+    expected_config_hash = sha256_file(config_path)
+    expected_validated_hash = sha256_json(config)
+    if any(
+        manifest.get("config_file_sha256") != expected_config_hash
+        or manifest.get("validated_config_sha256") != expected_validated_hash
+        for manifest in [full_manifest, repeat_manifest]
+    ):
+        raise AssertionError("Extraction manifests do not match the embedding configuration")
     if repeat_manifest["requested_drug_ids"] != expected_repeat_ids or repeat_ids != expected_repeat_ids:
         raise AssertionError("Repeat extraction IDs/order do not exactly match deterministic sample")
     if not set(repeat_ids).issubset(full_ids):
@@ -915,7 +934,7 @@ def validate_full_extraction(
         "repeat_output_sha256": sha256_file(repeat_sample_path),
         "expected_sample_sha256": sha256_file(expected_sample_path),
         "expected_sample_drug_ids": expected_repeat_ids,
-        "sampling_seed": int(validate_config("configs/seeds.yaml")["embedding_verification_sample"]),
+        "sampling_seed": sampling_seed,
         "started_at_utc": [manifest["started_at_utc"] for manifest in [full_manifest, repeat_manifest]],
         "manifest_invariants_verified": invariant_fields,
     }

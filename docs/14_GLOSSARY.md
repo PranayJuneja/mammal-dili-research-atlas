@@ -106,7 +106,7 @@
 
 **ROC curve:** Sensitivity plotted against false-positive rate across thresholds.
 
-**Precision-recall AUROC:** Summary of precision versus recall across thresholds; depends on positive-class prevalence.
+**Average precision (AP):** The implemented scikit-learn `average_precision_score`, calculated as a recall-increment-weighted precision sum. It depends on positive-class prevalence and is not trapezoidal precision--recall curve area. The machine-readable legacy key is `pr_auroc`.
 
 **Sensitivity/recall:** Fraction of outcome-positive drugs classified positive.
 

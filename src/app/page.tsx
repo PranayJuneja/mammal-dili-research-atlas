@@ -1,3 +1,6 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+
 import {
   ArrowDown,
   ArrowRight,
@@ -17,7 +20,7 @@ import { OutcomeExplorer } from "@/components/outcome-explorer";
 import { ResearchResults, ResultDashboard } from "@/components/result-dashboard";
 import { SiteHeader } from "@/components/site-header";
 import { StudySpine } from "@/components/study-spine";
-import { limitations, models, safeguards, sources, studyStats } from "@/data/research";
+import { limitations, models, resultDownloads, safeguards, sources, studyStats } from "@/data/research";
 import generatedResults from "@/data/generated-results.json";
 
 type PrimaryResult = {
@@ -47,13 +50,14 @@ function parsePrimaryResult(value: unknown): PrimaryResult | null {
 }
 
 export default function HomePage() {
-  const complete = generatedResults.status === "complete";
   const primary = parsePrimaryResult(generatedResults.primary);
+  const complete = generatedResults.status === "complete" && primary !== null;
   const researchResults = generatedResults as unknown as ResearchResults;
+  const downloads = resultDownloads.filter(([filename]) => existsSync(join(process.cwd(), "public", "results", filename)));
   return (
     <>
       <a className="skip-link" href="#main-content">Skip to main content</a>
-      <SiteHeader />
+      <SiteHeader showResults={complete} />
       <main id="main-content">
         <section className="hero section-shell" id="top">
           <div className="hero-copy">
@@ -61,17 +65,17 @@ export default function HomePage() {
               <span className="live-dot" />
               {complete ? "Frozen analysis complete" : "Technical design validated"}
               <span aria-hidden="true">·</span>
-              {complete ? "Independent review passed" : "Amendment sign-off pending"}
+              {complete ? "Submission draft" : "Amendment sign-off pending"}
             </div>
             <p className="hero-kicker">One question. Four matched models. No shortcuts.</p>
             <h1>
               Does a frozen molecular foundation model see <em>more</em> liver-injury signal?
             </h1>
             <p className="hero-deck">
-              We are testing whether a pre-specified MAMMAL embedding improves prediction of established DILI concern beyond a strong conventional chemical model—on unfamiliar scaffolds, with every decision traceable.
+              The study tested whether one pre-specified frozen mean-pooled MAMMAL representation improves discrimination of established DILI concern beyond a conventional chemistry baseline, with related scaffolds grouped during validation.
             </p>
             <div className="hero-actions">
-              <a className="button button--primary" href="#question">Understand the study <ArrowDown weight="bold" /></a>
+              <a className="button button--primary" href={complete ? "#results" : "#question"}>{complete ? "See the results" : "Understand the study"} <ArrowDown weight="bold" /></a>
               <a className="button button--ghost" href="#phases">Trace every phase <ArrowRight weight="bold" /></a>
             </div>
             <div className="scope-stamp">
@@ -99,7 +103,7 @@ export default function HomePage() {
               <span className="eyebrow">The research question</span>
               <h2>Incremental value—not “AI versus chemistry.”</h2>
             </div>
-            <p>The expanded model receives everything the conventional model sees, then adds one frozen MAMMAL vector. Their paired difference is the answer.</p>
+            <p>The expanded model receives everything the conventional model sees, then adds one frozen mean-pooled MAMMAL vector. This is a frozen representation probe, not MAMMAL&apos;s published task-specific fine-tuning regime.</p>
           </div>
           <div className="question-grid">
             <article className="thesis-card">
@@ -109,15 +113,16 @@ export default function HomePage() {
               </div>
               <p>A positive estimate favours adding MAMMAL. Its 95% confidence interval tells us whether the gain is convincing, practically important, or still uncertain.</p>
               <div className="benchmark-line">
-                <span>0</span><i /><span className="benchmark-marker">+0.03<small>proposed practical benchmark</small></span>
+                <span>0</span><i /><span className="benchmark-marker">+0.03<small>pre-specified practical benchmark</small></span>
               </div>
             </article>
             <article className="answer-card" id="status">
               <span className="eyebrow">The research answer</span>
               {complete && primary ? (
                 <>
-                  <h3>Adding frozen MAMMAL changed AUROC by {primary.delta_auroc >= 0 ? "+" : ""}{primary.delta_auroc.toFixed(3)}.</h3>
-                  <p>95% CI {primary.ci95[0] >= 0 ? "+" : ""}{primary.ci95[0].toFixed(3)} to {primary.ci95[1] >= 0 ? "+" : ""}{primary.ci95[1].toFixed(3)}. {primary.interpretation}</p>
+                  <h3>Adding the frozen mean-pooled MAMMAL representation changed AUROC by {primary.delta_auroc >= 0 ? "+" : ""}{primary.delta_auroc.toFixed(4)}.</h3>
+                  <p>95% CI {primary.ci95[0] >= 0 ? "+" : ""}{primary.ci95[0].toFixed(4)} to {primary.ci95[1] >= 0 ? "+" : ""}{primary.ci95[1].toFixed(4)}. {primary.interpretation}</p>
+                  <p>Independent G5 review covered the original locked analysis and its published report bundle. This revised atlas and the updated materials are submission drafts.</p>
                 </>
               ) : (
                 <>
@@ -135,7 +140,7 @@ export default function HomePage() {
           </div>
         </section>
 
-        <ResultDashboard data={researchResults} />
+        <ResultDashboard data={researchResults} downloads={downloads} />
 
         <section className="section section-shell dataset-section">
           <div className="dataset-copy">
@@ -175,7 +180,7 @@ export default function HomePage() {
               <span className="contrast-model">B</span>
               <span>conventional evidence</span>
               <ArrowRight />
-              <span className="contrast-plus">+ frozen MAMMAL</span>
+              <span className="contrast-plus">+ frozen mean-pooled MAMMAL</span>
               <ArrowRight />
               <span className="contrast-model contrast-model--warm">D</span>
               <strong>The only primary contrast</strong>
@@ -218,7 +223,7 @@ export default function HomePage() {
               <span className="eyebrow">Why scaffold separation matters</span>
               <h2>A near-twin in training can make a weak model look brilliant.</h2>
             </div>
-            <p>Core ring-and-linker frameworks stay in one group. Acyclic drugs are similarity-clustered so related chemistry cannot quietly cross the boundary.</p>
+            <p>The split keeps drugs with the same core ring-and-linker scaffold together and clusters acyclic drugs by similarity. Molecules from different groups can still be chemically similar.</p>
           </div>
           <div className="split-visual">
             <div className="visual-panel visual-panel--bad">
@@ -236,7 +241,7 @@ export default function HomePage() {
                 <span className="boundary" />
                 <span className="mini-molecule m3">⬡—N</span>
               </div>
-              <p>Related cores travel as one indivisible group.</p>
+              <p>Molecules assigned to the same group stay together.</p>
             </div>
           </div>
         </section>
@@ -245,7 +250,7 @@ export default function HomePage() {
           <div className="section-shell">
             <div className="section-heading split-heading">
               <div>
-                <span className="eyebrow eyebrow--light">How the answer will be read</span>
+                <span className="eyebrow eyebrow--light">How to interpret the answer</span>
                 <h2>Every possible result already has a rule.</h2>
               </div>
               <p>The confidence interval is interpreted against zero and +0.03. That keeps the conclusion from changing to fit the observed result.</p>
@@ -277,7 +282,7 @@ export default function HomePage() {
                 <span className="eyebrow">Primary-source trail</span>
                 <h2>Claims should have somewhere to go.</h2>
               </div>
-              <p>Source facts, protocol choices, and unresolved claims are kept separate. Live revisions and checksums are captured again at execution.</p>
+              <p>Source facts, protocol choices, and unresolved claims are kept separate. The frozen lineage records checksums for the protocol, cohort and features, and predictions.</p>
             </div>
             <div className="source-list">
               {sources.map((source, index) => (

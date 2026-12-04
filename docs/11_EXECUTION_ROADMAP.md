@@ -64,7 +64,7 @@ Eligible cohort, exclusions, and scaffold assignments locked.
 **Work**
 
 - Generate descriptors and chirality-aware Morgan fingerprints.
-- Generate frozen MAMMAL embeddings.
+- Generate the frozen mean-pooled MAMMAL representations.
 - Validate dimensions, finite values, norms, token lengths, truncation, and coverage.
 - Recompute the verification sample.
 - Freeze feature manifest.

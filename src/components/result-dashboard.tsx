@@ -3,6 +3,8 @@ type IntervalResult = {
   ci95: [number, number];
   interpretation: string;
   repeat_deltas: number[];
+  practical_gain_benchmark?: number;
+  bootstrap_successful_resamples?: number;
 };
 
 type ModelResult = {
@@ -47,18 +49,26 @@ const analysisNames: Record<string, string> = {
   class_balanced: "Class-balanced learner",
 };
 
-export function ResultDashboard({ data }: { data: ResearchResults }) {
-  if (data.status !== "complete" || !data.primary || !data.update_transport) return null;
+export function ResultDashboard({
+  data,
+  downloads,
+}: {
+  data: ResearchResults;
+  downloads: ReadonlyArray<readonly [filename: string, label: string]>;
+}) {
+  if (data.status !== "complete" || !data.primary) return null;
 
+  const transport = data.update_transport?.paired_delta_auroc;
   const [lower, upper] = data.primary.ci95;
+  const benchmark = data.primary.practical_gain_benchmark ?? 0.03;
   const axisMin = Math.floor((Math.min(-0.1, lower, data.primary.delta_auroc) - 0.01) * 100 + 1e-9) / 100;
-  const axisMax = Math.ceil((Math.max(0.1, upper, data.primary.delta_auroc) + 0.01) * 100 - 1e-9) / 100;
+  const axisMax = Math.ceil((Math.max(0.1, upper, data.primary.delta_auroc, benchmark) + 0.01) * 100 - 1e-9) / 100;
   const toPosition = (value: number) => ((value - axisMin) / (axisMax - axisMin)) * 100;
   const effectLeft = toPosition(data.primary.delta_auroc);
   const intervalLeft = toPosition(lower);
   const intervalRight = toPosition(upper);
   const zeroLeft = toPosition(0);
-  const benchmarkLeft = toPosition(0.03);
+  const benchmarkLeft = toPosition(benchmark);
 
   return (
     <section className="section results-section" id="results" aria-labelledby="results-heading">
@@ -66,7 +76,7 @@ export function ResultDashboard({ data }: { data: ResearchResults }) {
         <div className="results-lead">
           <div>
             <span className="eyebrow eyebrow--light">Frozen research answer</span>
-            <h2 id="results-heading">{signed(data.primary.delta_auroc)} AUROC added by MAMMAL.</h2>
+            <h2 id="results-heading">AUROC change with frozen MAMMAL: {signed(data.primary.delta_auroc, 4)}</h2>
           </div>
           <p>{data.primary.interpretation}</p>
         </div>
@@ -74,23 +84,23 @@ export function ResultDashboard({ data }: { data: ResearchResults }) {
         <div className="effect-card">
           <div className="effect-number">
             <span>Primary paired change</span>
-            <strong>{signed(data.primary.delta_auroc)}</strong>
-            <small>95% CI {signed(lower)} to {signed(upper)}</small>
+            <strong>{signed(data.primary.delta_auroc, 4)}</strong>
+            <small>95% CI {signed(lower, 4)} to {signed(upper, 4)}</small>
           </div>
-          <div className="effect-plot" aria-label={`Delta AUROC ${signed(data.primary.delta_auroc)}, 95% confidence interval ${signed(lower)} to ${signed(upper)}`}>
+          <div className="effect-plot" role="img" aria-label={`Delta AUROC ${signed(data.primary.delta_auroc, 4)}, 95% confidence interval ${signed(lower, 4)} to ${signed(upper, 4)}. Practical-gain benchmark ${signed(benchmark, 2)}.`}>
             <div className="effect-labels">
               <span className="effect-label-start">{signed(axisMin, 2)}</span>
               <span style={{ left: `${zeroLeft}%` }}>0</span>
-              <span style={{ left: `${benchmarkLeft}%` }}>+0.03</span>
+              <span style={{ left: `${benchmarkLeft}%` }}>{signed(benchmark, 2)}</span>
               <span className="effect-label-end">{signed(axisMax, 2)}</span>
             </div>
             <div className="effect-axis">
               <i className="effect-zero" style={{ left: `${zeroLeft}%` }} />
               <i className="effect-benchmark" style={{ left: `${benchmarkLeft}%` }} />
-              <span data-testid="effect-interval" className="effect-interval" style={{ left: `${intervalLeft}%`, width: `${Math.max(1, intervalRight - intervalLeft)}%` }} />
+              <span data-testid="effect-interval" className="effect-interval" style={{ left: `${intervalLeft}%`, width: `${intervalRight - intervalLeft}%` }} />
               <b className="effect-point" style={{ left: `${effectLeft}%` }} />
             </div>
-            <small>Complete-scaffold paired bootstrap · 2,000 resamples</small>
+            <small>Complete-scaffold paired bootstrap{data.primary.bootstrap_successful_resamples && ` · ${data.primary.bootstrap_successful_resamples.toLocaleString("en-US")} resamples`}</small>
           </div>
         </div>
 
@@ -99,22 +109,25 @@ export function ResultDashboard({ data }: { data: ResearchResults }) {
             <article className={`result-model result-model--${model.toLowerCase()}`} key={model}>
               <span>Model {model}</span>
               <strong>{metrics.auroc.toFixed(3)}</strong>
-              <small>mean AUROC</small>
+              <small>mean development AUROC</small>
               <dl>
-                <div><dt>PR-AUROC</dt><dd>{metrics.pr_auroc.toFixed(3)}</dd></div>
+                <div><dt>Average precision</dt><dd>{metrics.pr_auroc.toFixed(3)}</dd></div>
                 <div><dt>Brier</dt><dd>{metrics.brier.toFixed(3)}</dd></div>
-                <div><dt>Cal. slope</dt><dd>{metrics.calibration_slope.toFixed(3)}</dd></div>
+                <div><dt>Calibration intercept</dt><dd>{metrics.calibration_intercept.toFixed(3)}</dd></div>
+                <div><dt>Calibration slope</dt><dd>{metrics.calibration_slope.toFixed(3)}</dd></div>
               </dl>
             </article>
           ))}
         </div>
 
         <div className="result-secondary-grid">
-          <article className="transport-result">
-            <span className="eyebrow">Untouched update transport</span>
-            <h3>{signed(data.update_transport.paired_delta_auroc.estimate)} AUROC</h3>
-            <p>95% CI {signed(data.update_transport.paired_delta_auroc.ci95[0])} to {signed(data.update_transport.paired_delta_auroc.ci95[1])}. {data.update_transport.paired_delta_auroc.interpretation}</p>
-          </article>
+          {transport && (
+            <article className="transport-result">
+              <span className="eyebrow">Exploratory release-era transport</span>
+              <h3>{signed(transport.estimate, 4)} AUROC</h3>
+              <p>95% CI {signed(transport.ci95[0], 4)} to {signed(transport.ci95[1], 4)}. {transport.interpretation}</p>
+            </article>
+          )}
           <article className="robustness-results">
             <span className="eyebrow">Pre-specified robustness</span>
             <div>
@@ -126,7 +139,7 @@ export function ResultDashboard({ data }: { data: ResearchResults }) {
         </div>
 
         <div className="result-boundary">
-          <strong>{data.important_false_negative_rows ?? 0} model-drug error rows audited · 113 unique drugs</strong>
+          {data.important_false_negative_rows !== undefined && <strong>{data.important_false_negative_rows} model-drug rows in the false-negative audit</strong>}
           <p>{data.scope}</p>
           {data.provenance && (
             <details>
@@ -138,14 +151,13 @@ export function ResultDashboard({ data }: { data: ResearchResults }) {
           )}
         </div>
 
-        <nav className="result-downloads" aria-label="Download final research materials">
-          <a href="/results/research_report.md" download>Full research report</a>
-          <a href="/results/final_reporting_addendum.md" download>Final reporting addendum</a>
-          <a href="/results/plain_language_summary.md" download>Plain-language summary</a>
-          <a href="/results/tripod_ai_resolution_addendum.csv" download>TRIPOD+AI resolution audit</a>
-          <a href="/results/kuhs_submission_protocol.md" download>KUHS protocol draft</a>
-          <a href="/results/important_false_negatives.csv" download>Error audit data</a>
-        </nav>
+        {downloads.length > 0 && (
+          <nav className="result-downloads" aria-label="Download research materials">
+            {downloads.map(([filename, label]) => (
+              <a key={filename} href={`/results/${filename}`} download>{label}</a>
+            ))}
+          </nav>
+        )}
       </div>
     </section>
   );

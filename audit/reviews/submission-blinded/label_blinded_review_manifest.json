@@ -1,0 +1,14 @@
+{
+  "status": "AWAITING_QUALIFIED_INDEPENDENT_REVIEW",
+  "outcome_fields_present": false,
+  "required_review_rows": 982,
+  "unique_drug_ids": 982,
+  "provisionally_eligible_rows": 809,
+  "provisionally_excluded_rows": 173,
+  "masked_duplicate_parent_rows": 4,
+  "priority_rows": 755,
+  "routine_rows": 227,
+  "full_packet_sha256": "20ceea792e128b56c035b49aabcd3b3b150f8833015f53a9232ff52f25095635",
+  "priority_queue_sha256": "b06a8617fc84694e8795d56a3b8fc1b8c5f8ff5b73637d2f872afa7e5546303a",
+  "review_completion_rule": "Require 982/982 unique label-free decisions with zero missing or duplicate decisions, and a signed qualification, independence and blinding attestation. Reconcile to the source roster (809 provisionally eligible, 173 provisionally excluded)."
+}

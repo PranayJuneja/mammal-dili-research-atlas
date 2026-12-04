@@ -11,7 +11,12 @@ import pandas as pd
 
 from mammal_dili.config import validate_config, validate_config_bundle
 from mammal_dili.io import sha256_file, sha256_json, write_json
-from mammal_dili.lock import LOCK_PATH, require_protocol_lock
+from mammal_dili.lock import (
+    AMENDMENT_PATHS,
+    LOCK_PATH,
+    require_governance_evidence,
+    require_protocol_lock,
+)
 
 G3_PATH = Path("audit/gates/g3_feature_fold_lock.json")
 G3_VERDICT_PATH = Path("audit/gates/g3-validator.md")
@@ -63,9 +68,10 @@ def _ids(path: str | Path) -> list[str]:
 
 
 def _assert_complete_partition() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-    full = pd.read_csv(FEATURE_PATHS["full_blind_input"])
-    development = pd.read_csv(FEATURE_PATHS["development_folds"])
-    update = pd.read_csv(FEATURE_PATHS["update_groups"])
+    full = pd.read_csv(FEATURE_PATHS["full_blind_input"], usecols=["drug_id"])
+    group_columns = ["drug_id", "scaffold_id", "release_group"]
+    development = pd.read_csv(FEATURE_PATHS["development_folds"], usecols=group_columns)
+    update = pd.read_csv(FEATURE_PATHS["update_groups"], usecols=group_columns)
     for label, frame in [("full", full), ("development", development), ("update", update)]:
         ids = frame["drug_id"].astype(str)
         if ids.duplicated().any():
@@ -180,9 +186,10 @@ def create_feature_fold_lock(output_path: str | Path = G3_PATH) -> dict:
 def _require_independent_verdict(lock_path: Path, verdict_path: Path, gate: str) -> None:
     if not verdict_path.exists():
         raise RuntimeError(f"{gate} independent validator verdict is missing")
-    text = verdict_path.read_text(encoding="utf-8")
-    expected = sha256_file(lock_path)
-    if "Status: PASS" not in text or f"Gate lock SHA-256: {expected}" not in text:
+    lines = verdict_path.read_text(encoding="utf-8").splitlines()
+    statuses = [line for line in lines if line.startswith("Status:")]
+    bindings = [line for line in lines if line.startswith("Gate lock SHA-256:")]
+    if statuses != ["Status: PASS"] or bindings != [f"Gate lock SHA-256: {sha256_file(lock_path)}"]:
         raise RuntimeError(f"{gate} independent verdict is absent, failing, or bound to another lock")
 
 
@@ -221,6 +228,8 @@ def _validate_prediction_frame(
         "predicted_probability", "selected_c", "youden_threshold",
         "sensitivity_threshold", "convergence_warnings",
     }
+    if repeats is not None:
+        required.add("repeat")
     if not required.issubset(frame.columns):
         raise AssertionError(f"{path} lacks required columns: {sorted(required - set(frame.columns))}")
     if set(frame["drug_id"].astype(str)) != expected_ids:
@@ -230,7 +239,7 @@ def _validate_prediction_frame(
     numeric = frame[["predicted_probability", "selected_c", "youden_threshold", "sensitivity_threshold"]].to_numpy(float)
     if not np.isfinite(numeric).all() or not frame["predicted_probability"].between(0, 1).all():
         raise AssertionError(f"{path} contains invalid probabilities or tuning values")
-    if not set(frame["outcome"].astype(int)).issubset({0, 1}):
+    if not frame["outcome"].isin([0, 1]).all():
         raise AssertionError(f"{path} has non-binary outcomes")
     key = ["drug_id", "model"] + (["repeat"] if repeats is not None else [])
     if frame.duplicated(key).any():
@@ -238,7 +247,7 @@ def _validate_prediction_frame(
     expected_rows = len(expected_ids) * len(models) * (repeats or 1)
     if len(frame) != expected_rows:
         raise AssertionError(f"{path} expected {expected_rows} rows, found {len(frame)}")
-    if repeats is not None and set(frame["repeat"].astype(int)) != set(range(repeats)):
+    if repeats is not None and set(frame["repeat"]) != set(range(repeats)):
         raise AssertionError(f"{path} has incorrect repeat coverage")
     return {
         "rows": len(frame),
@@ -261,9 +270,18 @@ def _validate_held_out_update_manifest(
         raise AssertionError(f"{name} held-out update provenance is incorrect")
 
 
+def _prediction_artifact_paths(name: str, path: Path) -> list[Path]:
+    companions = [path, path.with_suffix(".manifest.json")]
+    if name != "update_transport":
+        companions.extend([path.with_suffix(".tuning.json"), path.with_suffix(".folds.csv")])
+    return companions
+
+
 def create_prediction_lock(output_path: str | Path = G4_PATH) -> dict:
     require_feature_fold_lock()
-    analysis_config = validate_config("configs/analysis.yaml")
+    analysis_config_path = Path("configs/analysis.yaml")
+    analysis_config = validate_config(analysis_config_path)
+    analysis_config_hash = sha256_file(analysis_config_path)
     development = pd.read_csv(FEATURE_PATHS["development_folds"])
     update = pd.read_csv(FEATURE_PATHS["update_groups"])
     development_ids = set(development["drug_id"].astype(str))
@@ -294,17 +312,16 @@ def create_prediction_lock(output_path: str | Path = G4_PATH) -> dict:
         if not path.exists():
             raise FileNotFoundError(f"G4 prediction is missing: {path}")
         summaries[name] = _validate_prediction_frame(path, *contracts[name])
-        companions = [path, path.with_suffix(".manifest.json")]
-        if name != "update_transport":
-            companions.extend([path.with_suffix(".tuning.json"), path.with_suffix(".folds.csv")])
-        for companion in companions:
+        for companion in _prediction_artifact_paths(name, path):
             if not companion.exists():
                 raise FileNotFoundError(f"G4 companion is missing: {companion}")
-            source_hashes[str(companion)] = sha256_file(companion)
+            source_hashes[companion.as_posix()] = sha256_file(companion)
         manifest = _load_json(path.with_suffix(".manifest.json"))
         output_hash = manifest.get("output_sha256", manifest.get("prediction_sha256"))
         if output_hash != sha256_file(path):
             raise AssertionError(f"{name} manifest output hash is stale")
+        if manifest.get("config_file_sha256") != analysis_config_hash:
+            raise AssertionError(f"{name} manifest analysis configuration is not locked")
         if manifest.get("protocol_lock_sha256") != sha256_file(LOCK_PATH):
             raise AssertionError(f"{name} manifest protocol lineage is stale")
         if manifest.get("g3_feature_lock_sha256") != sha256_file(G3_PATH):
@@ -414,15 +431,91 @@ def create_prediction_lock(output_path: str | Path = G4_PATH) -> dict:
     return payload
 
 
-def require_prediction_lock() -> dict:
-    require_feature_fold_lock()
+def _require_g4_artifacts() -> dict:
     if not G4_PATH.exists():
         raise RuntimeError("G4 prediction lock is missing")
     marker = _load_json(G4_PATH)
-    if marker.get("g3_feature_lock_sha256") != sha256_file(G3_PATH):
-        raise RuntimeError("G4 was created against another G3 lock")
-    for path, expected in marker.get("source_hashes", {}).items():
-        if sha256_file(path) != expected:
-            raise RuntimeError(f"G4 prediction drift detected: {path}")
+    if (
+        marker.get("gate") != "G4"
+        or marker.get("protocol_lock_sha256") != sha256_file(LOCK_PATH)
+        or marker.get("g3_feature_lock_sha256") != sha256_file(G3_PATH)
+    ):
+        raise RuntimeError("G4 protocol/G3 lineage is stale")
+
+    expected_paths = {
+        companion.as_posix(): companion
+        for name, path in PREDICTION_PATHS.items()
+        for companion in _prediction_artifact_paths(name, path)
+    }
+    hashes = marker.get("source_hashes")
+    if not isinstance(hashes, dict):
+        raise TypeError("G4 prediction artifact list must be a mapping")
+    normalized = {path.replace("\\", "/"): digest for path, digest in hashes.items()}
+    if len(normalized) != len(hashes) or normalized.keys() != expected_paths.keys():
+        raise RuntimeError("G4 prediction artifact list does not match the frozen contract")
+    for name, path in expected_paths.items():
+        if not path.is_file() or sha256_file(path) != normalized[name]:
+            raise RuntimeError(f"G4 prediction drift detected: {name}")
     _require_independent_verdict(G4_PATH, G4_VERDICT_PATH, "G4")
-    return marker
+    return {**marker, "source_hashes": {str(path): normalized[name] for name, path in expected_paths.items()}}
+
+
+def require_prediction_lock() -> dict:
+    require_feature_fold_lock()
+    return _require_g4_artifacts()
+
+
+def require_frozen_reporting_locks() -> tuple[dict, dict]:
+    """Verify frozen artifacts for read-only report rendering after code edits.
+
+    This deliberately does not waive the implementation-revision check used by
+    fitting, tuning, estimation, or gate creation. It is only for regenerating
+    narrative/report files from already locked artifacts whose byte hashes and
+    independent gate verdicts remain unchanged.
+    """
+    for path, label in (
+        (LOCK_PATH, "protocol execution lock"),
+        (G3_PATH, "G3 feature/fold lock"),
+        (G4_PATH, "G4 prediction lock"),
+    ):
+        if not path.exists():
+            raise RuntimeError(f"Frozen reporting refused: {label} is missing")
+
+    protocol = _load_json(LOCK_PATH)
+    _, current_config_hash = validate_config_bundle("configs")
+    if (
+        protocol.get("status") != "LOCKED_FOR_EXECUTION"
+        or protocol.get("config_bundle_sha256") != current_config_hash
+    ):
+        raise RuntimeError("Frozen reporting refused: protocol/config lock is stale")
+    require_governance_evidence(protocol)
+    current_amendments = {
+        label: sha256_file(path) for label, path in AMENDMENT_PATHS.items()
+    }
+    if protocol.get("approved_amendment_hashes") != current_amendments:
+        raise RuntimeError("Frozen reporting refused: amendment lineage is stale")
+
+    g3 = _load_json(G3_PATH)
+    if (
+        g3.get("gate") != "G3"
+        or g3.get("protocol_lock_sha256") != sha256_file(LOCK_PATH)
+        or g3.get("config_bundle_sha256") != current_config_hash
+        or g3.get("amendment_hashes") != current_amendments
+    ):
+        raise RuntimeError("Frozen reporting refused: G3 lineage is stale")
+    for name, path in FEATURE_PATHS.items():
+        if g3.get("source_hashes", {}).get(name) != sha256_file(path):
+            raise RuntimeError(f"Frozen reporting refused: G3 artifact drift detected: {name}")
+    _assert_complete_partition()
+    _require_independent_verdict(G3_PATH, G3_VERDICT_PATH, "G3")
+
+    return g3, _require_g4_artifacts()
+
+
+def require_posthoc_analysis_locks() -> tuple[dict, dict]:
+    """Verify immutable lineage for an explicitly labelled post-hoc analysis.
+
+    This does not relax or replace the strict implementation-revision checks on
+    any primary fitting, tuning, estimation, or gate-creation command.
+    """
+    return require_frozen_reporting_locks()

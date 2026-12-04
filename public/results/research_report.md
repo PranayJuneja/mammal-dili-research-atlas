@@ -1,39 +1,39 @@
-# Development and evaluation of frozen MAMMAL representations for drug-level DILI concern prediction: a paired scaffold-grouped benchmark
+# Incremental value of a frozen mean-pooled MAMMAL representation for DILIrank 2.0: a scaffold-grouped negative benchmark
 
 ## Abstract
 
-**Objective.** To determine whether a pre-specified frozen MAMMAL molecular embedding adds discrimination beyond physicochemical descriptors and a chirality-aware Morgan fingerprint for drug-level DILIrank 2.0 concern classification.
+**Objective.** To determine whether one pre-specified frozen 768-dimensional, final-layer, all-attended-token mean-pooled MAMMAL representation adds discrimination beyond physicochemical descriptors and a chirality-aware Morgan fingerprint for drug-level DILIrank 2.0 concern classification.
 
-**Design.** Repeated nested scaffold-grouped validation with a common L2-regularised logistic-regression learner. Model B used descriptors plus Morgan bits; Model D added the frozen 768-dimensional MAMMAL vector. The primary estimand was mean repeat-level `AUROC(D) - AUROC(B)`, with a 95% interval from 2,000 complete-scaffold bootstrap resamples and a pre-specified +0.03 practical benchmark.
+**Design.** Repeated nested scaffold-grouped validation with a common L2-regularised logistic-regression learner. Model B used descriptors plus Morgan bits; Model D added the frozen mean-pooled 768-dimensional MAMMAL vector. The primary estimand was mean repeat-level `AUROC(D) - AUROC(B)`, with a 95% interval from 2,000 complete-scaffold bootstrap resamples and a pre-specified +0.03 practical benchmark.
 
-**Data.** Of 1,336 DILIrank 2.0 records, 982 non-ambiguous records underwent structural review; 809 were eligible. The primary development cohort contained 675 original-list drugs and the untouched transport cohort contained 134 added drugs.
+**Data.** Of 1,336 DILIrank 2.0 records, 982 non-ambiguous records underwent rule-based structural curation; 809 were eligible. The primary development cohort contained 675 original-list drugs and the untouched transport cohort contained 134 added drugs.
 
-**Results.** Adding MAMMAL changed AUROC by **-0.080** (95% CI **-0.114 to -0.042**). The expanded model performs worse under the locked procedure. In the untouched update cohort, the paired AUROC change was -0.029 (95% CI -0.109 to +0.047); this is exploratory transport evidence.
+**Results.** Adding the frozen mean-pooled MAMMAL representation changed AUROC by **-0.080** (95% CI **-0.114 to -0.042**). The expanded model performs worse under the locked procedure. In the untouched release-era cohort, the paired AUROC change was -0.029 (95% CI -0.109 to +0.047); this is exploratory transport evidence.
 
-**Conclusion.** The expanded model performs worse under the locked procedure. This conclusion applies only to the frozen checkpoint, prompt, pooling rule, eligible drug-level cohort, conventional comparator, learner, and validation procedure studied here. It is not a patient-risk estimate or clinical recommendation.
+**Conclusion.** The expanded model performs worse under the locked procedure. This conclusion applies only to the frozen checkpoint, prompt, mean-pooling rule, eligible drug-level cohort, conventional comparator, learner, and validation procedure studied here. The experiment did not test MAMMAL's published task-specific fine-tuning regime. It is not a patient-risk estimate or clinical recommendation.
 
 ## Research question and estimand
 
-The study asks an incremental question: does one frozen MAMMAL representation [3] improve ranking performance when added to a strong conventional molecular baseline? Models B and D used identical drugs, folds, preprocessing, hyperparameter opportunities, thresholds, and classifiers. The only intended difference was the MAMMAL block. The primary point estimate is the arithmetic mean of five paired repeat-level AUROC differences.
+The study asks an incremental question: does one frozen mean-pooled MAMMAL representation [3] improve ranking performance when added to a strong conventional molecular baseline? Models B and D shared the drugs, folds, preprocessing rules, tuning grid, threshold-selection rules, and classifier family. Each model learned its own preprocessing parameters, regularisation, and thresholds within training partitions. The only intended difference was the MAMMAL block. The primary point estimate is the arithmetic mean of five paired repeat-level AUROC differences.
 
 ## Methods
 
 ### Cohort and outcome
 
-DILIrank 2.0 categories [1,2] `vMost` and `vLess` were coded positive and `vNo` negative. Ambiguous labels were excluded before structural review. Names were mapped to PubChem candidates [4], active moieties were adjudicated, parent structures were standardised while preserving justified stereochemistry, unsupported biologics/complexes/mixtures were excluded, and duplicate parents were resolved before grouping.
+DILIrank 2.0 categories [1,2] `vMost` and `vLess` were coded positive and `vNo` negative. Ambiguous labels were excluded before structural review. Names were mapped to PubChem candidates [4], active moieties were adjudicated, parent structures were standardised while preserving justified stereochemistry, unsupported biologics/complexes/mixtures were excluded, and duplicate parents were resolved before grouping. G3 checked the frozen cohort and its artifact lineage. The row-level curation records retain the pending independent-review flag, and completed outcome-blinded review of all rows has not been documented.
 
 ### Representations
 
 - Model A: pre-specified physicochemical descriptors.
 - Model B: descriptors plus 2,048 radius-2 chirality-aware Morgan bits [5].
-- Model C: frozen MAMMAL embedding alone [3].
-- Model D: descriptors, Morgan bits, and frozen MAMMAL embedding [3,5].
+- Model C: frozen mean-pooled MAMMAL representation alone [3].
+- Model D: descriptors, Morgan bits, and the frozen mean-pooled MAMMAL representation [3,5].
 
-MAMMAL weights were never updated using DILI labels. The checkpoint, revision, tokenizer bytes, checkpoint-native molecule syntax, final encoder state, attention-mask-aware mean pooling, L2 normalisation, maximum length, failure rules, and CPU execution were frozen after an outcome-blind 20-structure pilot.
+MAMMAL weights were never updated using DILI labels. The checkpoint, revision, tokenizer bytes, checkpoint-native molecule syntax, final encoder state, attention-mask-aware mean pooling, L2 normalisation, maximum length, failure rules, and CPU execution were frozen after an outcome-blind 20-structure pilot. This investigator-defined frozen probe is not MAMMAL's published endpoint-specific fine-tuning regime.
 
 ### Validation and analysis
 
-Bemis-Murcko scaffolds [6] defined groups for ring-containing structures; acyclic structures were similarity-clustered. Five outer folds were repeated five times. Preprocessing and regularisation selection occurred only inside training partitions. The 300-drug update-era source cohort was excluded from development and evaluated once after the development pipeline was fixed. The primary interval resampled complete scaffold groups, preserving model pairing and chemical clustering.
+Bemis-Murcko scaffolds [6] defined groups for ring-containing structures. Acyclic structures were similarity-clustered. Five outer folds were repeated five times. Preprocessing, regularisation selection, and threshold selection used training data only. The 300 release-era additions were outside development. The 134 eligible additions were evaluated once after the development pipeline was fixed. The primary 95% percentile interval used 2,000 complete-group resamples of the frozen paired out-of-fold predictions, preserving chemical clustering and model pairing. It is conditional on those predictions and does not propagate the uncertainty from rerunning preprocessing, tuning, or fitting, or fully account for dependence between cross-validation folds and repeats.
 
 ## Results
 
@@ -43,26 +43,28 @@ Bemis-Murcko scaffolds [6] defined groups for ring-containing structures; acycli
 - Non-ambiguous records structurally considered: 982
 - Eligible / excluded: 809 / 173
 - Chemical groups: 568 across all eligible drugs; 460 constructed independently in development and 125 constructed separately in the update cohort
-- Development / untouched update drugs: 675 / 134
+- Development / untouched release-era drugs: 675 / 134
 
 ### Model performance
 
-| Model | AUROC mean (repeat SD) | PR-AUROC | Brier | Calibration intercept | Calibration slope |
+| Model | AUROC mean (repeat SD) | Average precision (AP) | Brier | Calibration intercept | Calibration slope |
 |---|---:|---:|---:|---:|---:|
 | A | 0.725 (0.006) | 0.830 | 0.180 | 0.110 | 0.854 |
 | B | 0.763 (0.009) | 0.851 | 0.166 | -0.027 | 0.944 |
 | C | 0.661 (0.008) | 0.790 | 0.219 | 0.702 | 0.761 |
 | D | 0.682 (0.015) | 0.802 | 0.196 | 0.391 | 0.589 |
 
+The machine-readable legacy field `pr_auroc` contains scikit-learn average precision. AP is a recall-increment-weighted precision sum and is not trapezoidal precision-recall curve area.
+
 ### Primary answer
 
 The paired change was **-0.080** (95% CI **-0.114 to -0.042**) against the pre-specified practical benchmark of +0.03. **The expanded model performs worse under the locked procedure.** Repeat-specific differences were -0.067, -0.083, -0.094, -0.093, -0.065.
 
-The pre-performance precision simulation on the final development group vector had minimum empirical coverage 0.825, maximum mean interval width 0.055, and maximum 100-versus-2,000-resample endpoint shift 0.008. These diagnostics motivate cautious interval interpretation and do not alter the frozen estimator.
+The pre-performance precision simulation on the final development group vector had minimum empirical coverage 0.825, maximum mean interval width 0.055, and maximum 100-versus-2,000-resample endpoint shift 0.008. The coverage check used 40 simulations per scenario and 100 resamples per simulated dataset. Its minimum empirical coverage motivates caution about nominal 95% coverage. The frozen estimator was unchanged.
 
 ### Transport and error review
 
-The untouched added-drug cohort estimate was -0.029 (95% CI -0.109 to +0.047). The machine-readable error table contains 277 model-drug rows in which a `vMost` drug fell below the training-derived Youden threshold in at least one repeat.
+The untouched added-drug cohort estimate was -0.029 (95% CI -0.109 to +0.047). The machine-readable error table contains 277 model-drug rows representing 113 distinct `vMost` drugs. A row is included when that drug fell below the model's training-derived Youden threshold in at least one repeat. Within these rows, the table also shows persistence at the training-derived sensitivity-prioritised threshold.
 
 ### Pre-specified robustness analyses
 
@@ -82,7 +84,7 @@ The expanded model performs worse under the locked procedure. The result should 
 
 ## Limitations
 
-The outcome is a curated drug-level concern category, not individual patient injury. Molecular structure omits dose, exposure, metabolism, immune mechanisms, genetics, comorbidity, and co-medication. Labels are imperfect regulatory/evidentiary constructs. Scaffold separation limits downstream analogue leakage but cannot establish whether a pretrained foundation model encountered study molecules. Results concern one frozen representation recipe and one conventional learner, not the full MAMMAL family. The source contains no person-level sociodemographic attributes, so clinical subgroup fairness cannot be assessed.
+The outcome is a curated drug-level concern category, not individual patient injury. Molecular structure omits dose, exposure, metabolism, immune mechanisms, genetics, comorbidity, and co-medication. Labels are imperfect regulatory/evidentiary constructs. Scaffold separation limits downstream analogue leakage but cannot establish whether a pretrained foundation model encountered study molecules. Results concern one frozen mean-pooled representation recipe and one conventional learner, not MAMMAL's task-specific fine-tuning regime or the full MAMMAL family. The source contains no person-level sociodemographic attributes, so clinical subgroup fairness cannot be assessed.
 
 ## Future research
 
@@ -90,7 +92,7 @@ Future work should evaluate independently curated drug sets, representation reci
 
 ## Reporting completeness
 
-The companion `tripod_ai_applicability.md` and `tripod_ai_checklist.csv` map all 52 TRIPOD+AI subitems [7]. Pending author, governance, registration, archive, and model-export declarations remain visibly pending until their responsible owners complete them.
+The companion `tripod_ai_applicability.md` and `tripod_ai_checklist.csv` map all 52 TRIPOD+AI subitems [7]. The accompanying `final_reporting_addendum.md` and `tripod_ai_resolution_addendum.csv` document the latest dispositions. Exact IEC amendment wording remains pending verification against signed records. The historical G5 verdict covers only the report and download manifests identified by SHA-256 in `audit/gates/g5-validator.md`, including the independently replayed locked estimates. The regenerated report bundle requires review against its current manifests.
 
 ## Scope statement
 

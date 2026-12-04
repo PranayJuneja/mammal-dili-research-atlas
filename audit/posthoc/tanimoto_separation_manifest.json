@@ -1,0 +1,297 @@
+{
+  "status": "COMPLETE_POST_HOC_OUTCOME_FREE_DIAGNOSTIC",
+  "specified_after_primary_results": true,
+  "outcome_fields_used": false,
+  "fingerprint": "locked chirality-aware radius-2 2048-bit Morgan fingerprint",
+  "development_outer_test": {
+    "rows": 3375,
+    "unique_query_drugs": 675,
+    "mean": 0.36951189740943746,
+    "standard_deviation": 0.1407524808242641,
+    "minimum": 0.075,
+    "q25": 0.2608695652173913,
+    "median": 0.3333333333333333,
+    "q75": 0.4642857142857143,
+    "q90": 0.5675675675675675,
+    "q95": 0.6296296296296297,
+    "maximum": 1.0,
+    "proportion_ge_0_50": 0.208,
+    "proportion_ge_0_70": 0.021925925925925925,
+    "proportion_ge_0_85": 0.004148148148148148,
+    "proportion_equal_1": 0.0017777777777777779,
+    "exact_fingerprint_rows": 6,
+    "unique_exact_fingerprint_query_drugs": 2,
+    "query_rows_with_comparable_ring_scaffold_present_in_training": 0,
+    "same_group_nearest_rows": 0
+  },
+  "release_era_transport": {
+    "rows": 134,
+    "unique_query_drugs": 134,
+    "mean": 0.31193530741261477,
+    "standard_deviation": 0.12397762558420562,
+    "minimum": 0.1702127659574468,
+    "q25": 0.23171889838556506,
+    "median": 0.26239754098360657,
+    "q75": 0.35763976726536806,
+    "q90": 0.4713651498335183,
+    "q95": 0.5576135517498139,
+    "maximum": 0.8305084745762712,
+    "proportion_ge_0_50": 0.09701492537313433,
+    "proportion_ge_0_70": 0.022388059701492536,
+    "proportion_ge_0_85": 0.0,
+    "proportion_equal_1": 0.0,
+    "exact_fingerprint_rows": 0,
+    "unique_exact_fingerprint_query_drugs": 0,
+    "query_rows_with_comparable_ring_scaffold_present_in_training": 23,
+    "same_group_nearest_rows": 17
+  },
+  "development_by_repeat": {
+    "0": {
+      "rows": 675,
+      "unique_query_drugs": 675,
+      "mean": 0.37191007360262635,
+      "standard_deviation": 0.1411636919067949,
+      "minimum": 0.08571428571428572,
+      "q25": 0.2631578947368421,
+      "median": 0.3333333333333333,
+      "q75": 0.4702586206896552,
+      "q90": 0.5713903743315509,
+      "q95": 0.6382978723404256,
+      "maximum": 1.0,
+      "proportion_ge_0_50": 0.21185185185185185,
+      "proportion_ge_0_70": 0.02074074074074074,
+      "proportion_ge_0_85": 0.002962962962962963,
+      "proportion_equal_1": 0.002962962962962963,
+      "exact_fingerprint_rows": 2,
+      "unique_exact_fingerprint_query_drugs": 2,
+      "query_rows_with_comparable_ring_scaffold_present_in_training": 0,
+      "same_group_nearest_rows": 0
+    },
+    "1": {
+      "rows": 675,
+      "unique_query_drugs": 675,
+      "mean": 0.37072998258645096,
+      "standard_deviation": 0.14354089447546126,
+      "minimum": 0.08571428571428572,
+      "q25": 0.2604347826086957,
+      "median": 0.3333333333333333,
+      "q75": 0.4638501742160279,
+      "q90": 0.5573770491803278,
+      "q95": 0.6376811594202898,
+      "maximum": 1.0,
+      "proportion_ge_0_50": 0.2088888888888889,
+      "proportion_ge_0_70": 0.02666666666666667,
+      "proportion_ge_0_85": 0.005925925925925926,
+      "proportion_equal_1": 0.002962962962962963,
+      "exact_fingerprint_rows": 2,
+      "unique_exact_fingerprint_query_drugs": 2,
+      "query_rows_with_comparable_ring_scaffold_present_in_training": 0,
+      "same_group_nearest_rows": 0
+    },
+    "2": {
+      "rows": 675,
+      "unique_query_drugs": 675,
+      "mean": 0.37356819865819624,
+      "standard_deviation": 0.1468683674140656,
+      "minimum": 0.08571428571428572,
+      "q25": 0.26013698630136983,
+      "median": 0.3333333333333333,
+      "q75": 0.4779364049318624,
+      "q90": 0.57925,
+      "q95": 0.6405585106382976,
+      "maximum": 1.0,
+      "proportion_ge_0_50": 0.21925925925925926,
+      "proportion_ge_0_70": 0.02666666666666667,
+      "proportion_ge_0_85": 0.005925925925925926,
+      "proportion_equal_1": 0.002962962962962963,
+      "exact_fingerprint_rows": 2,
+      "unique_exact_fingerprint_query_drugs": 2,
+      "query_rows_with_comparable_ring_scaffold_present_in_training": 0,
+      "same_group_nearest_rows": 0
+    },
+    "3": {
+      "rows": 675,
+      "unique_query_drugs": 675,
+      "mean": 0.36509366177654057,
+      "standard_deviation": 0.13585406781491963,
+      "minimum": 0.075,
+      "q25": 0.2605717689100655,
+      "median": 0.3333333333333333,
+      "q75": 0.4524731182795699,
+      "q90": 0.5647829647829649,
+      "q95": 0.6091378039793662,
+      "maximum": 0.9285714285714286,
+      "proportion_ge_0_50": 0.20592592592592593,
+      "proportion_ge_0_70": 0.014814814814814815,
+      "proportion_ge_0_85": 0.002962962962962963,
+      "proportion_equal_1": 0.0,
+      "exact_fingerprint_rows": 0,
+      "unique_exact_fingerprint_query_drugs": 0,
+      "query_rows_with_comparable_ring_scaffold_present_in_training": 0,
+      "same_group_nearest_rows": 0
+    },
+    "4": {
+      "rows": 675,
+      "unique_query_drugs": 675,
+      "mean": 0.3662575704233731,
+      "standard_deviation": 0.136243081726919,
+      "minimum": 0.075,
+      "q25": 0.2623481781376518,
+      "median": 0.3333333333333333,
+      "q75": 0.4524731182795699,
+      "q90": 0.5528104160050811,
+      "q95": 0.6226415094339622,
+      "maximum": 0.9285714285714286,
+      "proportion_ge_0_50": 0.19407407407407407,
+      "proportion_ge_0_70": 0.02074074074074074,
+      "proportion_ge_0_85": 0.002962962962962963,
+      "proportion_equal_1": 0.0,
+      "exact_fingerprint_rows": 0,
+      "unique_exact_fingerprint_query_drugs": 0,
+      "query_rows_with_comparable_ring_scaffold_present_in_training": 0,
+      "same_group_nearest_rows": 0
+    }
+  },
+  "development_group_overlap_checks": {
+    "splits_checked": 25,
+    "total_overlapping_groups": 0,
+    "details": [
+      {
+        "repeat": 0,
+        "outer_fold": 0,
+        "overlapping_groups": 0
+      },
+      {
+        "repeat": 0,
+        "outer_fold": 1,
+        "overlapping_groups": 0
+      },
+      {
+        "repeat": 0,
+        "outer_fold": 2,
+        "overlapping_groups": 0
+      },
+      {
+        "repeat": 0,
+        "outer_fold": 3,
+        "overlapping_groups": 0
+      },
+      {
+        "repeat": 0,
+        "outer_fold": 4,
+        "overlapping_groups": 0
+      },
+      {
+        "repeat": 1,
+        "outer_fold": 0,
+        "overlapping_groups": 0
+      },
+      {
+        "repeat": 1,
+        "outer_fold": 1,
+        "overlapping_groups": 0
+      },
+      {
+        "repeat": 1,
+        "outer_fold": 2,
+        "overlapping_groups": 0
+      },
+      {
+        "repeat": 1,
+        "outer_fold": 3,
+        "overlapping_groups": 0
+      },
+      {
+        "repeat": 1,
+        "outer_fold": 4,
+        "overlapping_groups": 0
+      },
+      {
+        "repeat": 2,
+        "outer_fold": 0,
+        "overlapping_groups": 0
+      },
+      {
+        "repeat": 2,
+        "outer_fold": 1,
+        "overlapping_groups": 0
+      },
+      {
+        "repeat": 2,
+        "outer_fold": 2,
+        "overlapping_groups": 0
+      },
+      {
+        "repeat": 2,
+        "outer_fold": 3,
+        "overlapping_groups": 0
+      },
+      {
+        "repeat": 2,
+        "outer_fold": 4,
+        "overlapping_groups": 0
+      },
+      {
+        "repeat": 3,
+        "outer_fold": 0,
+        "overlapping_groups": 0
+      },
+      {
+        "repeat": 3,
+        "outer_fold": 1,
+        "overlapping_groups": 0
+      },
+      {
+        "repeat": 3,
+        "outer_fold": 2,
+        "overlapping_groups": 0
+      },
+      {
+        "repeat": 3,
+        "outer_fold": 3,
+        "overlapping_groups": 0
+      },
+      {
+        "repeat": 3,
+        "outer_fold": 4,
+        "overlapping_groups": 0
+      },
+      {
+        "repeat": 4,
+        "outer_fold": 0,
+        "overlapping_groups": 0
+      },
+      {
+        "repeat": 4,
+        "outer_fold": 1,
+        "overlapping_groups": 0
+      },
+      {
+        "repeat": 4,
+        "outer_fold": 2,
+        "overlapping_groups": 0
+      },
+      {
+        "repeat": 4,
+        "outer_fold": 3,
+        "overlapping_groups": 0
+      },
+      {
+        "repeat": 4,
+        "outer_fold": 4,
+        "overlapping_groups": 0
+      }
+    ]
+  },
+  "created_at_utc": "2026-08-14T09:04:18.234599+00:00",
+  "source_hashes": {
+    "artifacts\\folds\\development_folds.csv": "fbe97a896b88ac380e3e56921145d3f8bd1f98a4a07c88a963bc099f4c3d6e8b",
+    "artifacts\\folds\\update_groups.csv": "bfeacd7ed74db5f51bfeab296707abd863ea7d1fe123ac372980b5bf0ba475e9",
+    "artifacts\\features\\conventional.npz": "63f414c5dc40a470dc7e11da9cc520d3dd7a85e7df3a64150dd8c30dd972c5b1",
+    "audit\\gates\\g3_feature_fold_lock.json": "583ba6e319575b39fc1ebfb12d2b923be3d8895c18a8c2aa03e5ae090c2e09ff",
+    "audit\\gates\\g4_prediction_lock.json": "26908c6a723a1e912bd1d16184a39978eacc2b4d78d2ab5e7b2781ce5eb6791e"
+  },
+  "row_output_sha256": "96d081de85881ab2e76b43ec11dc684b7a1a8fd77c6c9f6a1f085afb0e7b28cc",
+  "public_summary_csv_sha256": "052e4e5366d22bf889db6afd6667be66c81fe79f23b573b703934e5723b98786",
+  "public_markdown_sha256": "b08f8b95cdb12e7d5f53822b067a5167da4e5adea8c89c5595e29f98cb5c17f7"
+}

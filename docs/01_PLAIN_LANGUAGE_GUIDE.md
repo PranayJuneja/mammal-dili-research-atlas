@@ -27,7 +27,7 @@ The study turns each cleaned structure into three kinds of numbers:
 
 1. **Physicochemical descriptors:** calculated properties such as molecular weight, fat solubility (`logP`), polar surface area, hydrogen-bond counts, charge, rings, and flexibility.
 2. **Morgan fingerprint:** 2,048 yes/no indicators summarising local chemical patterns around atoms.
-3. **MAMMAL embedding:** a long numerical representation taken from the internal state of a large pretrained biomedical model.
+3. **Frozen mean-pooled MAMMAL representation:** the fixed 768-number vector created by averaging all attended final-layer token states. This study did not task-specifically fine-tune MAMMAL.
 
 ## What “frozen MAMMAL” means
 
@@ -48,7 +48,7 @@ All four use the same statistical prediction method: L2-regularised logistic reg
 
 ## The actual test
 
-The primary comparison is Model D versus Model B. Because D contains everything in B and adds only MAMMAL, their difference estimates MAMMAL's incremental value.
+The primary comparison is Model D versus Model B. Because D contains everything in B and adds only the frozen mean-pooled MAMMAL representation, their difference estimates that exact representation's incremental value; it does not evaluate task-specific fine-tuning or the whole model family.
 
 The main measure is AUROC. Imagine selecting one concern-positive drug and one `vNo` drug at random. AUROC is the probability that the model ranks the concern-positive drug higher. A value of 0.50 is chance ranking; 1.00 is perfect ranking.
 

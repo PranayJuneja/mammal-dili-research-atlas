@@ -2,9 +2,9 @@
 
 ## Title
 
-Incremental value of frozen MAMMAL molecular embeddings for drug-level liver-injury concern classification
+Incremental value of a frozen mean-pooled MAMMAL representation for drug-level liver-injury concern classification
 
-*Word count: 12 / 25*
+*Word count: 13 / 25*
 
 ## Introduction
 
@@ -14,15 +14,15 @@ Drug-induced liver injury is a clinically important and mechanistically diverse 
 
 ## Objectives
 
-Primary: estimate the paired change in AUROC when one frozen MAMMAL embedding is added to descriptors and a Morgan fingerprint. Secondary: describe calibration, precision-recall performance, threshold behaviour, important vMost false negatives, pre-specified robustness analyses, and transport to drugs added in DILIrank 2.0.
+Primary: estimate the paired change in AUROC when one frozen mean-pooled MAMMAL representation is added to descriptors and a Morgan fingerprint. Secondary: describe calibration, precision-recall performance, threshold behaviour, important vMost false negatives, pre-specified robustness analyses, and transport to drugs added in DILIrank 2.0.
 
-*Word count: 42 / 100*
+*Word count: 43 / 100*
 
 ## Methodology
 
-Public DILIrank 2.0 records were parsed and checked against fixed counts. Ambiguous labels were excluded. Chemical identities, active moieties, parent structures, stereochemistry, duplicate parents, conflicts, biologics, mixtures and unsupported complexes were adjudicated under a versioned rule set. Of 1,336 records, 809 were structurally eligible. The primary development population comprised 675 original-list drugs; 134 added drugs were isolated before grouping and retained for one exploratory transport evaluation. Model A used pre-specified physicochemical descriptors. Model B added 2,048-bit radius-2 chirality-aware Morgan fingerprints. Model C used a frozen 768-dimensional MAMMAL vector. Model D combined Model B with MAMMAL. All models used the same L2-regularised logistic-regression family and tuning grid. MAMMAL weights, checkpoint revision, tokenizer files, checkpoint-native prompt, final encoder state, attention-mask-aware mean pooling, L2 normalisation, length rule and CPU runtime were frozen after a label-blind technical pilot. Ring-containing drugs were grouped by Bemis–Murcko scaffold and acyclic drugs by fingerprint similarity. The primary analysis used five repeats of nested five-fold scaffold-grouped cross-validation. Imputation, scaling, regularisation and thresholds were selected inside training partitions. The primary estimand was the arithmetic mean of repeat-level AUROC(Model D) minus AUROC(Model B). A 95% interval used 2,000 paired complete-scaffold bootstrap resamples and was interpreted against zero and a +0.03 practical benchmark. Secondary measures included PR-AUROC, Brier score, calibration, sensitivity, specificity, precision and balanced accuracy. Pre-specified sensitivity analyses examined vMost versus vNo, class weighting and an explicitly optimistic random split. All stages were hash-bound and independently gated before result narration.
+Public DILIrank 2.0 records were parsed and checked against fixed counts. Ambiguous labels were excluded. Chemical identities, active moieties, parent structures, stereochemistry, duplicate parents, conflicts, biologics, mixtures and unsupported complexes were adjudicated under a versioned rule set. Of 1,336 records, 809 were structurally eligible. The primary development population comprised 675 original-list drugs; 134 added drugs were isolated before grouping and retained for one exploratory transport evaluation. Model A used pre-specified physicochemical descriptors. Model B added 2,048-bit radius-2 chirality-aware Morgan fingerprints. Model C used the frozen 768-dimensional mean-pooled MAMMAL representation. Model D combined Model B with that representation. All models used the same L2-regularised logistic-regression family and tuning grid. MAMMAL weights, checkpoint revision, tokenizer files, checkpoint-native prompt, final encoder state, attention-mask-aware mean pooling, L2 normalisation, length rule and CPU runtime were frozen after a label-blind technical pilot; this was not MAMMAL's published task-specific fine-tuning regime. Ring-containing drugs were grouped by Bemis–Murcko scaffold and acyclic drugs by fingerprint similarity. The primary analysis used five repeats of nested five-fold scaffold-grouped cross-validation. Imputation, scaling, regularisation and thresholds were selected inside training partitions. The primary estimand was the arithmetic mean of repeat-level AUROC(Model D) minus AUROC(Model B). A 95% percentile interval used 2,000 paired complete-group bootstrap resamples of frozen out-of-fold predictions. It is conditional on the saved predictions. We interpreted it against zero and a +0.03 practical benchmark. Secondary measures included scikit-learn average precision (not trapezoidal precision-recall area), Brier score, calibration, sensitivity, specificity, precision and balanced accuracy. Pre-specified sensitivity analyses examined vMost versus vNo, class weighting and an explicitly optimistic random split. All stages were hash-bound and independently gated before result narration.
 
-*Word count: 239 / 800*
+*Word count: 267 / 800*
 
 ## Implications
 

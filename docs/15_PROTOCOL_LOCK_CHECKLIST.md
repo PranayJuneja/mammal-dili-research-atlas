@@ -76,7 +76,7 @@ No outcome performance may be inspected until every blocking item is resolved. U
 
 ## Lock declaration template
 
-> We confirm that protocol version **[version]**, commit **[hash]**, data-curation rules **[version]**, MAMMAL embedding contract **[version]**, fold procedure **[version]**, and statistical analysis plan **[version]** were approved on **[date/time]** before any primary or secondary model performance was inspected. Known unresolved items: **[none/list]**.
+> We confirm that protocol version **[version]**, commit **[hash]**, data-curation rules **[version]**, frozen mean-pooled MAMMAL representation contract **[version]**, fold procedure **[version]**, and statistical analysis plan **[version]** were approved on **[date/time]** before any primary or secondary model performance was inspected. Known unresolved items: **[none/list]**.
 
 | Role | Name | Signature/initials | Date |
 |---|---|---|---|

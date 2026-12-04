@@ -4,24 +4,24 @@ This repository is the planning and execution home for an undergraduate comparat
 
 The study asks one narrow question:
 
-> Among eligible approved small-molecule drugs, does adding a frozen MAMMAL molecular embedding improve prediction of established DILI concern beyond Morgan fingerprints and standard physicochemical descriptors?
+> Among eligible approved small-molecule drugs, does adding one frozen 768-dimensional, final-layer, all-attended-token mean-pooled MAMMAL representation improve prediction of established DILI concern beyond Morgan fingerprints and standard physicochemical descriptors?
 
 This is a drug-level research benchmark. It is **not** a patient-risk calculator, diagnostic device, prescribing tool, causal model, or substitute for toxicology and clinical evidence.
 
 ## Current status
 
-**All gates G0-G5 have passed independent validation. The locked primary analysis found that adding the frozen MAMMAL representation reduced AUROC by 0.0804 (95% CI -0.1142 to -0.0420) relative to the conventional comparator. The result applies only to this checkpoint, representation recipe, cohort, learner and validation design; it is not a patient-risk estimate or clinical recommendation.**
+**The original reporting bundle received G5 computational acceptance in August 2026. The original report manifest was verified. Its recorded download-manifest checksum could not be reproduced from Git (see the [December repository review](audit/reviews/repository-review-2026-12-02.md)). The revised manuscript and atlas are public drafts. Journal submission and DOI deposit are pending. The locked primary analysis found that adding the frozen mean-pooled MAMMAL representation reduced AUROC by 0.0804 (95% CI -0.1142 to -0.0420) relative to the conventional comparator. This experiment did not test MAMMAL's published task-specific fine-tuning regime. The result applies only to this checkpoint, representation recipe, cohort, learner and validation design; it is not a patient-risk estimate or clinical recommendation.**
 
 Open the completed Next.js research atlas locally with `pnpm dev`, or read the [full report](public/results/research_report.md), [final reporting addendum](public/results/final_reporting_addendum.md), and [G5 independent acceptance](audit/gates/g5-validator.md).
 
 The source drafts contained two competing primary designs. This documentation adopts the later, methodologically stronger design:
 
 - Primary conventional comparator: Morgan fingerprint plus physicochemical descriptors.
-- Expanded model: the same conventional features plus a frozen MAMMAL embedding.
+- Expanded model: the same conventional features plus the frozen mean-pooled MAMMAL representation.
 - Primary estimand: paired change in AUROC, `AUROC(expanded) - AUROC(conventional)`.
 - Primary evaluation: repeated nested, scaffold-grouped cross-validation.
 - Dose/logP and the Rule of Two: exploratory analysis in reliably linked oral drugs, not an eligibility condition for the primary study.
-- Practical-gain benchmark: `0.03 AUROC`, subject to final confirmation with the biostatistical adviser before outcome analysis.
+- Practical-gain benchmark: `0.03 AUROC`, used as a protocol-defined operational benchmark. Its clinical relevance has not been established.
 
 ## Project map
 
@@ -69,5 +69,12 @@ flowchart TD
 
 The implementation now contains strict config schemas, audited cohort construction, exact environment locks, a checkpoint-native MAMMAL extractor, independently hash-bound G2/G3/G4 gates, nested validation, whole-scaffold uncertainty, robustness analyses, report generation, and the Next.js research atlas.
 
-Follow [REPRODUCING.md](REPRODUCING.md). The pipeline intentionally refuses accepted extraction until the two prospective amendments are fully approved and re-locked; it also refuses estimation until an independent reviewer accepts frozen predictions.
+## Declarations
+
+- Funding: the research received no external grant funding. Pranay Juneja personally funded computational resources and other direct research costs; no external funder had a role in design, processing, analysis, interpretation, manuscript preparation, or the decision to submit.
+- Competing interests: the authors declare no financial or non-financial competing interests.
+
+These declarations must remain identical in the manuscript, public reporting addendum, release metadata and submission forms.
+
+See [reproduction instructions](REPRODUCING.md), the [manuscript package](manuscript/README.md), and the [submission checklist](manuscript/SUBMISSION_CHECKLIST.md). Revised reporting can be regenerated from the original frozen inputs. Accepted outcome execution uses the historical implementation, three approved amendments and the recorded gate hashes.
 

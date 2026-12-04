@@ -969,9 +969,10 @@ a {
 .outcome-tabs button[aria-selected="true"] { border-color: var(--amber); background: var(--amber); color: var(--ink-deep); font-weight: 700; }
 .outcome-panel { display: grid; grid-template-columns: 1fr 1fr; gap: 44px; min-height: 410px; padding: 44px; border: 1px solid rgba(255,255,255,.13); border-radius: var(--radius-lg); background: rgba(9,26,37,.42); }
 .interval-figure { display: flex; flex-direction: column; justify-content: center; }
-.interval-scale { display: grid; grid-template-columns: repeat(4,1fr); margin-bottom: 14px; color: #93adb7; font-family: var(--font-mono), monospace; font-size: 10px; }
-.interval-scale span:nth-child(2), .interval-scale span:nth-child(3) { text-align: center; }
-.interval-scale span:last-child { text-align: right; }
+.interval-scale { position: relative; display: flex; justify-content: space-between; margin-bottom: 14px; color: #93adb7; font-family: var(--font-mono), monospace; font-size: 10px; }
+.interval-scale span:nth-child(2), .interval-scale span:nth-child(3) { position: absolute; transform: translateX(-50%); }
+.interval-scale span:nth-child(2) { left: 35%; }
+.interval-scale span:nth-child(3) { left: 65%; }
 .interval-axis { position: relative; height: 90px; border-top: 2px solid rgba(255,255,255,.26); }
 .zero-line, .delta-line { position: absolute; top: -10px; bottom: 0; width: 1px; background: rgba(255,255,255,.35); }
 .zero-line { left: 35%; }
@@ -1092,6 +1093,7 @@ a {
   .spine-track { margin-inline: -14px; padding-inline: 14px; }
   .status-line { align-items: flex-start; border-radius: 14px; line-height: 1.4; }
   .hero-actions .button { width: 100%; }
+  .equation { gap: 6px; font-size: clamp(0.875rem, 5vw, 1.45rem); }
   .molecule-field { min-height: 310px; }
   .stat { padding: 26px 16px; }
   .stat strong { font-size: 32px; }
